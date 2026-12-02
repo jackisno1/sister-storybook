@@ -178,26 +178,22 @@
 
 <body>
   <div class="app">
-    <h1>🌙 睡前魔法繪本</h1>
+    <h1>🌙 姊妹的睡前魔法繪本</h1>
     <details style="background:#FFF8F0; border:1px dashed #F3C6D3; border-radius:16px; padding:12px; margin-bottom:12px;">
-      <summary style="font-weight:bold; cursor:pointer; color:#594A4E;">👩‍👧‍👧 角色卡設定（可自訂名字、年紀、性別、髮型與玩偶）</summary>
+      <summary style="font-weight:bold; cursor:pointer; color:#594A4E;">👩‍👧‍👧 姊妹角色卡設定（點我自訂名字、髮型與玩偶）</summary>
       <div style="margin-top:10px; font-size:0.92rem;">
-        <div style="font-weight:bold; margin-bottom:4px;">角色一（預設：姊姊 6歲・女生）</div>
+        <div style="font-weight:bold; margin-bottom:4px;">姊姊（6歲）</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
-          <input id="s1Name" placeholder="名字（預設：姊姊）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s1Age" type="number" min="1" max="99" placeholder="年紀（預設：6）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s1Gender" placeholder="性別（預設：女生）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s1Toy" placeholder="最愛玩偶（例：小熊玩偶）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
+          <input id="s1Name" placeholder="名字（例：晴晴）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
+          <input id="s1Toy" placeholder="最愛玩偶（例：小熊布偶）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
           <input id="s1Hair" placeholder="髮型/服裝（例：雙馬尾、黃洋裝）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
           <input id="s1ToyEn" placeholder="玩偶英文描述（例：brown teddy bear）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
         </div>
 
-        <div style="font-weight:bold; margin-bottom:4px;">角色二（預設：妹妹 3歲・女生）</div>
+        <div style="font-weight:bold; margin-bottom:4px;">妹妹（3歲）</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-          <input id="s2Name" placeholder="名字（預設：妹妹）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s2Age" type="number" min="1" max="99" placeholder="年紀（預設：3）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s2Gender" placeholder="性別（預設：女生）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s2Toy" placeholder="最愛玩偶（例：小兔子玩偶）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
+          <input id="s2Name" placeholder="名字（例：樂樂）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
+          <input id="s2Toy" placeholder="最愛玩偶（例：兔子玩偶）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
           <input id="s2Hair" placeholder="髮型/服裝（例：短髮紅夾、粉吊帶褲）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
           <input id="s2ToyEn" placeholder="玩偶英文描述（例：white plush bunny）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
         </div>
@@ -271,21 +267,19 @@
       story: null,
       pageIndex: 0
     };
-    const CHAR_STORAGE_KEY = "sister_storybook_characters_v2";
+    const CHAR_STORAGE_KEY = "sister_storybook_characters_v1";
 
     const defaultCharacters = {
       older: {
         age: 6,
-        gender: "女生",
         name: "姊姊",
         hairAndOutfit: "綁雙馬尾、穿黃色連身裙",
-        favoriteToy: "冰雪奇緣愛爾莎",
-        toyVisualEn: "cute small Elsa doll plush",
+        favoriteToy: "Elsa 玩偶",
+        toyVisualEn: "Elsa in Frozen",
         appearanceEn: "6-year-old Taiwanese girl with twin ponytails in a yellow dress"
       },
       younger: {
         age: 3,
-        gender: "女生",
         name: "妹妹",
         hairAndOutfit: "短髮戴紅色髮夾、穿粉色吊帶褲",
         favoriteToy: "企鵝玩偶",
@@ -293,17 +287,6 @@
         appearanceEn: "3-year-old Taiwanese toddler girl with short hair and a red hairclip in pink overalls"
       }
     };
-
-    function genderToEn(genderStr, ageNum) {
-      const g = (genderStr || "").trim().toLowerCase();
-      if (g.includes("男") || g === "boy" || g === "male") {
-        return ageNum <= 4 ? "toddler boy" : "boy";
-      }
-      if (g.includes("女") || g === "girl" || g === "female") {
-        return ageNum <= 4 ? "toddler girl" : "girl";
-      }
-      return ageNum <= 4 ? "toddler child" : "child";
-    }
 
     function loadCharacters() {
       try {
@@ -313,42 +296,29 @@
           younger: { ...defaultCharacters.younger, ...(saved?.younger || {}) }
         };
       } catch {
-        return {
-          older: { ...defaultCharacters.older },
-          younger: { ...defaultCharacters.younger }
-        };
+        return defaultCharacters;
       }
     }
 
     function bindCharacterInputs() {
       const chars = loadCharacters();
       const fields = [
-        ["s1Name", chars.older, "name", "older"],
-        ["s1Age", chars.older, "age", "older"],
-        ["s1Gender", chars.older, "gender", "older"],
-        ["s1Toy", chars.older, "favoriteToy", "older"],
-        ["s1Hair", chars.older, "hairAndOutfit", "older"],
-        ["s1ToyEn", chars.older, "toyVisualEn", "older"],
-        ["s2Name", chars.younger, "name", "younger"],
-        ["s2Age", chars.younger, "age", "younger"],
-        ["s2Gender", chars.younger, "gender", "younger"],
-        ["s2Toy", chars.younger, "favoriteToy", "younger"],
-        ["s2Hair", chars.younger, "hairAndOutfit", "younger"],
-        ["s2ToyEn", chars.younger, "toyVisualEn", "younger"]
+        ["s1Name", chars.older, "name"],
+        ["s1Toy", chars.older, "favoriteToy"],
+        ["s1Hair", chars.older, "hairAndOutfit"],
+        ["s1ToyEn", chars.older, "toyVisualEn"],
+        ["s2Name", chars.younger, "name"],
+        ["s2Toy", chars.younger, "favoriteToy"],
+        ["s2Hair", chars.younger, "hairAndOutfit"],
+        ["s2ToyEn", chars.younger, "toyVisualEn"]
       ];
 
-      fields.forEach(([id, obj, key, roleKey]) => {
+      fields.forEach(([id, obj, key]) => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.value = obj[key] ?? "";
+        el.value = obj[key] || "";
         el.addEventListener("input", () => {
-          const rawVal = el.value.trim();
-          if (key === "age") {
-            const parsedAge = parseInt(rawVal, 10);
-            obj.age = Number.isFinite(parsedAge) && parsedAge > 0 ? parsedAge : defaultCharacters[roleKey].age;
-          } else {
-            obj[key] = rawVal || defaultCharacters[roleKey][key];
-          }
+          obj[key] = el.value.trim() || defaultCharacters[id.startsWith("s1") ? "older" : "younger"][key];
           localStorage.setItem(CHAR_STORAGE_KEY, JSON.stringify(chars));
         });
       });
