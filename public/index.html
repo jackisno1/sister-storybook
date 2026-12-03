@@ -1,604 +1,1087 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-TW">
-
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>姊妹的睡前魔法繪本</title>
-  <style>
-    :root {
-      --bg: #FFF9F0;
-      --card: #FFFFFF;
-      --primary: #FF8BA7;
-      --secondary: #FFC6C7;
-      --accent: #594A4E;
-      --text: #33272A;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 16px;
-    }
-
-    .app {
-      width: 100%;
-      max-width: 540px;
-    }
-
-    h1 {
-      text-align: center;
-      color: var(--accent);
-      font-size: 1.6rem;
-      margin: 8px 0 16px;
-    }
-
-    .card {
-      background: var(--card);
-      border-radius: 24px;
-      padding: 20px;
-      box-shadow: 0 8px 24px rgba(89, 74, 78, 0.08);
-    }
-
-    .section-title {
-      font-weight: bold;
-      margin: 14px 0 8px;
-      font-size: 1.05rem;
-    }
-
-    .options {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .opt-btn {
-      border: 2px solid #F3E8EE;
-      background: #FFFDFB;
-      border-radius: 16px;
-      padding: 12px 6px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.15s;
-    }
-
-    .opt-btn.active {
-      border-color: var(--primary);
-      background: #FFF0F3;
-      font-weight: bold;
-      transform: scale(1.03);
-    }
-
-    .generate-btn {
-      width: 100%;
-      margin-top: 20px;
-      padding: 16px;
-      border: none;
-      border-radius: 20px;
-      background: var(--primary);
-      color: white;
-      font-size: 1.15rem;
-      font-weight: bold;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(255, 139, 167, 0.4);
-    }
-
-    .generate-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    /* 閱讀器樣式 */
-    .reader {
-      display: none;
-    }
-
-    .story-img {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-      border-radius: 18px;
-      background: #F7EDE2;
-      margin-bottom: 14px;
-    }
-
-    .sound-badge {
-      display: inline-block;
-      background: #FFE5EC;
-      color: #D6336C;
-      padding: 4px 12px;
-      border-radius: 99px;
-      font-weight: bold;
-      font-size: 0.95rem;
-      margin-bottom: 8px;
-    }
-
-    .story-text {
-      font-size: 1.25rem;
-      line-height: 1.75;
-      margin: 8px 0 16px;
-    }
-
-    .bedtime-box {
-      background: #FFF3CD;
-      border-radius: 16px;
-      padding: 14px;
-      margin-top: 12px;
-      font-size: 1.05rem;
-      line-height: 1.5;
-    }
-
-    .nav-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .nav-btn {
-      flex: 1;
-      padding: 12px;
-      border-radius: 14px;
-      border: none;
-      background: #F3E8EE;
-      color: var(--accent);
-      font-size: 1rem;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .nav-btn.primary {
-      background: var(--primary);
-      color: white;
-    }
-
-    .speak-btn {
-      background: #E0F2FE;
-      color: #0369A1;
-      border: none;
-      border-radius: 12px;
-      padding: 6px 12px;
-      font-size: 0.9rem;
-      cursor: pointer;
-      float: right;
-    }
-  </style>
-</head>
-
-<body>
-  <div class="app">
-    <h1>🌙 姊妹的睡前魔法繪本</h1>
-    <details style="background:#FFF8F0; border:1px dashed #F3C6D3; border-radius:16px; padding:12px; margin-bottom:12px;">
-      <summary style="font-weight:bold; cursor:pointer; color:#594A4E;">👩‍👧‍👧 姊妹角色卡設定（點我自訂名字、髮型與玩偶）</summary>
-      <div style="margin-top:10px; font-size:0.92rem;">
-        <div style="font-weight:bold; margin-bottom:4px;">姊姊（6歲）</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
-          <input id="s1Name" placeholder="名字（例：晴晴）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s1Toy" placeholder="最愛玩偶（例：小熊布偶）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s1Hair" placeholder="髮型/服裝（例：雙馬尾、黃洋裝）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s1ToyEn" placeholder="玩偶英文描述（例：brown teddy bear）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-        </div>
-
-        <div style="font-weight:bold; margin-bottom:4px;">妹妹（3歲）</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-          <input id="s2Name" placeholder="名字（例：樂樂）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s2Toy" placeholder="最愛玩偶（例：兔子玩偶）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s2Hair" placeholder="髮型/服裝（例：短髮紅夾、粉吊帶褲）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-          <input id="s2ToyEn" placeholder="玩偶英文描述（例：white plush bunny）" style="padding:8px; border-radius:10px; border:1px solid #ddd;" />
-        </div>
-      </div>
-    </details>
-
-    <!-- 選單畫面 -->
-    <div id="setupView" class="card">
-      <div class="section-title">1. 今晚要去哪裡冒險？</div>
-      <div class="options" data-group="place">
-        <button class="opt-btn active" data-val="會發光的糖果森林">🍭 糖果森林</button>
-        <button class="opt-btn" data-val="泡泡海底水晶城堡">🐠 海底城堡</button>
-        <button class="opt-btn" data-val="軟綿綿的雲朵遊樂園">☁️ 雲朵樂園</button>
-      </div>
-
-      <div class="section-title">2. 帶哪位小夥伴一起去？</div>
-      <div class="options" data-group="companion">
-        <button class="opt-btn active" data-val="長著小翅膀的橘貓">🐱 飛天小橘貓</button>
-        <button class="opt-btn" data-val="愛吃草莓的害羞小恐龍">🦕 草莓小恐龍</button>
-        <button class="opt-btn" data-val="會變出彩虹的迷你獨角獸">🦄 彩虹獨角獸</button>
-      </div>
-
-      <div class="section-title">3. 今天發生什麼神奇的事？</div>
-      <div class="options" data-group="event">
-        <button class="opt-btn active" data-val="幫迷路的小星星找回家的路">⭐ 找回小星星</button>
-        <button class="opt-btn" data-val="舉辦一場森林動物睡衣茶話會">🫖 睡衣茶話會</button>
-        <button class="opt-btn" data-val="尋找藏在樹洞裡的晚安音樂盒">🎵 晚安音樂盒</button>
-      </div>
-      <button id="randomBtn" type="button" class="nav-btn" style="width:100%; margin-top:12px; background:#FEF3C7; color:#92400E;">
-        🎲 隨機抽整組冒險（地點・夥伴・事件）
-      </button>
-      <button id="genBtn" class="generate-btn">✨ 變出今晚的繪本！</button>
-    </div>
-
-    <!-- 閱讀器畫面 -->
-    <div id="readerView" class="card reader">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong id="bookTitle" style="font-size:1.1rem;"></strong>
-        <span id="pageIndicator" style="color:#888; font-size:0.9rem;"></span>
-      </div>
-      <img id="pageImg" class="story-img" alt="繪本插圖" />
-      <div>
-        <span id="soundBadge" class="sound-badge"></span>
-        <button id="speakBtn" class="speak-btn">🔊 念給我聽</button>
-      </div>
-      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px;">
-        <span id="soundBadge" class="sound-badge" style="margin-bottom:0;"></span>
-        <button id="speakBtn" class="speak-btn" style="float:none;">🔊 念這頁</button>
-        <button id="autoPlayBtn" class="speak-btn" style="float:none; background:#FEF3C7; color:#92400E;">▶️ 整本連播</button>
-        <button id="rateBtn" class="speak-btn" style="float:none; background:#EDE9FE; color:#5B21B6;">🐢 慢速 (0.8x)</button>
-      </div>
-      <div id="storyText" class="story-text"></div>
-      <div id="bedtimeBox" class="bedtime-box" style="display:none;"></div>
-
-      <div class="nav-bar">
-        <button id="prevBtn" class="nav-btn">⬅️ 上一頁</button>
-        <button id="nextBtn" class="nav-btn primary">下一頁 ➡️</button>
-      </div>
-      <button id="backBtn" class="nav-btn" style="width:100%; margin-top:10px; background:transparent; color:#888;">🔄 重新選一個新故事</button>
-    </div>
-  </div>
-
-  <script>
-    // 部署後換成你的 Cloudflare Worker URL
-    const API_URL = "https://sister-storybook-api.jackisno1.workers.dev";
-
-    const state = {
-      place: "會發光的糖果森林",
-      companion: "長著小翅膀的橘貓",
-      event: "幫迷路的小星星找回家的路",
-      story: null,
-      pageIndex: 0
-    };
-    const CHAR_STORAGE_KEY = "sister_storybook_characters_v1";
-
-    const defaultCharacters = {
-      older: {
-        age: 6,
-        name: "姊姊",
-        hairAndOutfit: "綁雙馬尾、穿黃色連身裙",
-        favoriteToy: "Elsa 玩偶",
-        toyVisualEn: "Elsa in Frozen",
-        appearanceEn: "6-year-old Taiwanese girl with twin ponytails in a yellow dress"
-      },
-      younger: {
-        age: 3,
-        name: "妹妹",
-        hairAndOutfit: "短髮戴紅色髮夾、穿粉色吊帶褲",
-        favoriteToy: "企鵝玩偶",
-        toyVisualEn: "cute little white plush penguin",
-        appearanceEn: "3-year-old Taiwanese toddler girl with short hair and a red hairclip in pink overalls"
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="app-version" content="1.0.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>姊妹的睡前魔法繪本</title>
+    <style>
+      :root {
+        --bg: #fff9f0;
+        --card: #ffffff;
+        --primary: #ff8ba7;
+        --secondary: #ffc6c7;
+        --accent: #594a4e;
+        --text: #33272a;
       }
-    };
+      * {
+        box-sizing: border-box;
+        font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 16px;
+      }
+      .app {
+        width: 100%;
+        max-width: 540px;
+      }
+      h1 {
+        text-align: center;
+        color: var(--accent);
+        font-size: 1.6rem;
+        margin: 8px 0 16px;
+      }
+      .app-version {
+        text-align: center;
+        color: #9b8d90;
+        font-size: 0.78rem;
+        margin: -10px 0 14px;
+      }
+      .card {
+        background: var(--card);
+        border-radius: 24px;
+        padding: 20px;
+        box-shadow: 0 8px 24px rgba(89, 74, 78, 0.08);
+        margin-bottom: 16px;
+      }
+      .section-title {
+        font-weight: bold;
+        margin: 14px 0 8px;
+        font-size: 1.05rem;
+      }
+      .options {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .opt-btn {
+        border: 2px solid #f3e8ee;
+        background: #fffdfb;
+        border-radius: 16px;
+        padding: 12px 6px;
+        font-size: 0.95rem;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.15s;
+      }
+      .opt-btn.active {
+        border-color: var(--primary);
+        background: #fff0f3;
+        font-weight: bold;
+        transform: scale(1.03);
+      }
+      .generate-btn {
+        width: 100%;
+        margin-top: 14px;
+        padding: 16px;
+        border: none;
+        border-radius: 20px;
+        background: var(--primary);
+        color: white;
+        font-size: 1.15rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(255, 139, 167, 0.4);
+      }
+      .generate-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .char-box {
+        background: #fff8f0;
+        border: 1px dashed #f3c6d3;
+        border-radius: 16px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      .char-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .char-input {
+        width: 100%;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid #ddd;
+        font-size: 0.9rem;
+      }
+      /* 閱讀器樣式 */
+      .reader {
+        display: none;
+      }
+      .story-img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: 18px;
+        background: #f7ede2;
+        margin-bottom: 14px;
+      }
+      .sound-badge {
+        display: inline-block;
+        background: #ffe5ec;
+        color: #d6336c;
+        padding: 4px 12px;
+        border-radius: 99px;
+        font-weight: bold;
+        font-size: 0.95rem;
+      }
+      .story-text {
+        font-size: 1.25rem;
+        line-height: 1.75;
+        margin: 8px 0 16px;
+      }
+      .bedtime-box {
+        background: #fff3cd;
+        border-radius: 16px;
+        padding: 14px;
+        margin-top: 12px;
+        font-size: 1.05rem;
+        line-height: 1.5;
+      }
+      .nav-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .nav-btn {
+        flex: 1;
+        padding: 12px;
+        border-radius: 14px;
+        border: none;
+        background: #f3e8ee;
+        color: var(--accent);
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .nav-btn.primary {
+        background: var(--primary);
+        color: white;
+      }
+      .nav-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .speak-btn {
+        background: #e0f2fe;
+        color: #0369a1;
+        border: none;
+        border-radius: 12px;
+        padding: 6px 12px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      /* 書櫃樣式 */
+      .bookshelf-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .book-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .book-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+        border-radius: 16px;
+        background: #fffdfb;
+        border: 1.5px solid #f3e8ee;
+      }
+      .book-thumb {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        object-fit: cover;
+        background: #f7ede2;
+        flex-shrink: 0;
+      }
+      .book-info {
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+      }
+      .book-title {
+        font-weight: bold;
+        font-size: 1rem;
+        color: var(--accent);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .book-meta {
+        font-size: 0.82rem;
+        color: #888;
+        margin-top: 4px;
+      }
+      .book-actions {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .mini-btn {
+        border: none;
+        border-radius: 10px;
+        padding: 6px 10px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      .empty-shelf {
+        text-align: center;
+        color: #999;
+        font-size: 0.92rem;
+        padding: 16px 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <h1>🌙 姊妹的睡前魔法繪本</h1>
+      <div class="app-version" aria-label="應用程式版本">版本 1.0.0</div>
 
-    function loadCharacters() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(CHAR_STORAGE_KEY));
-        return {
-          older: { ...defaultCharacters.older, ...(saved?.older || {}) },
-          younger: { ...defaultCharacters.younger, ...(saved?.younger || {}) }
+      <!-- 選單與書櫃畫面 -->
+      <div id="setupView">
+        <div class="card">
+          <details class="char-box">
+            <summary style="font-weight: bold; cursor: pointer; color: #594a4e">
+              👩‍👧‍👧 角色卡設定（可自訂名字、年紀、性別、髮型與玩偶）
+            </summary>
+            <div style="margin-top: 10px; font-size: 0.92rem">
+              <div style="font-weight: bold; margin-bottom: 4px">
+                角色一（預設：姊姊 6歲・女生）
+              </div>
+              <div class="char-grid">
+                <input
+                  id="s1Name"
+                  class="char-input"
+                  placeholder="名字（預設：姊姊）"
+                />
+                <input
+                  id="s1Age"
+                  class="char-input"
+                  type="number"
+                  min="1"
+                  max="99"
+                  placeholder="年紀（預設：6）"
+                />
+                <select
+                  id="s1Gender"
+                  class="char-input"
+                  aria-label="角色一性別"
+                >
+                  <option value="女生">女生</option>
+                  <option value="男生">男生</option>
+                </select>
+                <input
+                  id="s1Toy"
+                  class="char-input"
+                  placeholder="最愛玩偶（例：小熊玩偶）"
+                />
+                <input
+                  id="s1Hair"
+                  class="char-input"
+                  placeholder="髮型/服裝（例：雙馬尾、黃洋裝）"
+                />
+                <input
+                  id="s1ToyEn"
+                  class="char-input"
+                  placeholder="玩偶英文（例：brown teddy bear）"
+                />
+              </div>
+
+              <div style="font-weight: bold; margin-bottom: 4px">
+                角色二（預設：妹妹 3歲・女生）
+              </div>
+              <div class="char-grid" style="margin-bottom: 0">
+                <input
+                  id="s2Name"
+                  class="char-input"
+                  placeholder="名字（預設：妹妹）"
+                />
+                <input
+                  id="s2Age"
+                  class="char-input"
+                  type="number"
+                  min="1"
+                  max="99"
+                  placeholder="年紀（預設：3）"
+                />
+                <select
+                  id="s2Gender"
+                  class="char-input"
+                  aria-label="角色二性別"
+                >
+                  <option value="女生">女生</option>
+                  <option value="男生">男生</option>
+                </select>
+                <input
+                  id="s2Toy"
+                  class="char-input"
+                  placeholder="最愛玩偶（例：小兔子玩偶）"
+                />
+                <input
+                  id="s2Hair"
+                  class="char-input"
+                  placeholder="髮型/服裝（例：短髮紅夾、粉吊帶褲）"
+                />
+                <input
+                  id="s2ToyEn"
+                  class="char-input"
+                  placeholder="玩偶英文（例：white plush bunny）"
+                />
+              </div>
+            </div>
+          </details>
+
+          <div class="section-title">1. 今晚要去哪裡冒險？</div>
+          <div class="options" data-group="place">
+            <button
+              type="button"
+              class="opt-btn active"
+              data-val="會發光的糖果森林"
+            >
+              🍭 糖果森林
+            </button>
+            <button type="button" class="opt-btn" data-val="泡泡海底水晶城堡">
+              🐠 海底城堡
+            </button>
+            <button type="button" class="opt-btn" data-val="軟綿綿的雲朵遊樂園">
+              ☁️ 雲朵樂園
+            </button>
+          </div>
+
+          <div class="section-title">2. 帶哪位小夥伴一起去？</div>
+          <div class="options" data-group="companion">
+            <button
+              type="button"
+              class="opt-btn active"
+              data-val="長著小翅膀的橘貓"
+            >
+              🐱 飛天小橘貓
+            </button>
+            <button
+              type="button"
+              class="opt-btn"
+              data-val="愛吃草莓的害羞小恐龍"
+            >
+              🦕 草莓小恐龍
+            </button>
+            <button
+              type="button"
+              class="opt-btn"
+              data-val="會變出彩虹的迷你獨角獸"
+            >
+              🦄 彩虹獨角獸
+            </button>
+          </div>
+
+          <div class="section-title">3. 今天發生什麼神奇的事？</div>
+          <div class="options" data-group="event">
+            <button
+              type="button"
+              class="opt-btn active"
+              data-val="幫迷路的小星星找回家的路"
+            >
+              ⭐ 找回小星星
+            </button>
+            <button
+              type="button"
+              class="opt-btn"
+              data-val="舉辦一場森林動物睡衣茶話會"
+            >
+              🫖 睡衣茶話會
+            </button>
+            <button
+              type="button"
+              class="opt-btn"
+              data-val="尋找藏在樹洞裡的晚安音樂盒"
+            >
+              🎵 晚安音樂盒
+            </button>
+          </div>
+
+          <button
+            id="randomBtn"
+            type="button"
+            class="nav-btn"
+            style="
+              width: 100%;
+              margin-top: 14px;
+              background: #fef3c7;
+              color: #92400e;
+            "
+          >
+            🎲 隨機抽整組冒險（地點・夥伴・事件）
+          </button>
+          <button id="genBtn" type="button" class="generate-btn">
+            ✨ 變出今晚的繪本！
+          </button>
+        </div>
+
+        <!-- IndexedDB 繪本書櫃 -->
+        <div class="card">
+          <div class="bookshelf-header">
+            <strong style="font-size: 1.1rem; color: var(--accent)"
+              >📚 我的魔法書櫃（已存故事）</strong
+            >
+            <span id="shelfCount" style="font-size: 0.85rem; color: #888"
+              >0 本</span
+            >
+          </div>
+          <div id="bookList" class="book-list">
+            <div class="empty-shelf">
+              還沒有收藏的故事喔，快按上方按鈕變出第一本吧！
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 閱讀器畫面 -->
+      <div id="readerView" class="card reader">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+          "
+        >
+          <strong id="bookTitle" style="font-size: 1.1rem"></strong>
+          <span
+            id="pageIndicator"
+            style="color: #888; font-size: 0.9rem"
+          ></span>
+        </div>
+        <img id="pageImg" class="story-img" alt="繪本插圖" />
+
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+          "
+        >
+          <span id="soundBadge" class="sound-badge"></span>
+          <button id="speakBtn" type="button" class="speak-btn">
+            🔊 念這頁
+          </button>
+          <button
+            id="autoPlayBtn"
+            type="button"
+            class="speak-btn"
+            style="background: #fef3c7; color: #92400e"
+          >
+            ▶️ 整本連播
+          </button>
+          <button
+            id="rateBtn"
+            type="button"
+            class="speak-btn"
+            style="background: #ede9fe; color: #5b21b6"
+          >
+            🐢 慢速 (0.8x)
+          </button>
+        </div>
+
+        <div id="storyText" class="story-text"></div>
+        <div id="bedtimeBox" class="bedtime-box" style="display: none"></div>
+
+        <div class="nav-bar">
+          <button id="prevBtn" type="button" class="nav-btn">⬅️ 上一頁</button>
+          <button id="nextBtn" type="button" class="nav-btn primary">
+            下一頁 ➡️
+          </button>
+        </div>
+        <button
+          id="backBtn"
+          type="button"
+          class="nav-btn"
+          style="
+            width: 100%;
+            margin-top: 10px;
+            background: transparent;
+            color: #888;
+          "
+        >
+          📚 回首頁與書櫃
+        </button>
+      </div>
+    </div>
+
+    <script>
+      // 部署後請確認此處為你的 Cloudflare Worker 正式網址
+      const API_URL = "https://sister-storybook-api.jackisno1.workers.dev";
+
+      // ==================== 1. IndexedDB 繪本書櫃模組 ====================
+      const DB_NAME = "SisterStorybookDB";
+      const DB_VERSION = 1;
+      const STORE_NAME = "books";
+
+      function openBookDB() {
+        return new Promise((resolve, reject) => {
+          if (!("indexedDB" in window)) {
+            reject(new Error("此瀏覽器不支援 IndexedDB"));
+            return;
+          }
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+          request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+              store.createIndex("createdAt", "createdAt", { unique: false });
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function saveBookToShelf(storyData, meta = {}) {
+        try {
+          const db = await openBookDB();
+          const bookRecord = {
+            id: "book_" + Date.now(),
+            createdAt: Date.now(),
+            meta,
+            story: storyData,
+          };
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).put(bookRecord);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          await renderBookshelf();
+          return bookRecord.id;
+        } catch (err) {
+          console.warn("儲存書櫃失敗:", err);
+          return null;
+        }
+      }
+
+      async function getAllBooksFromShelf() {
+        const db = await openBookDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            resolve(list);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function deleteBookFromShelf(bookId) {
+        const db = await openBookDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(bookId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        await renderBookshelf();
+      }
+
+      function formatBookDate(ts) {
+        const d = new Date(ts);
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const min = String(d.getMinutes()).padStart(2, "0");
+        return `${mm}/${dd} ${hh}:${min}`;
+      }
+
+      async function renderBookshelf() {
+        const listEl = document.getElementById("bookList");
+        const countEl = document.getElementById("shelfCount");
+        try {
+          const books = await getAllBooksFromShelf();
+          countEl.textContent = `${books.length} 本`;
+
+          if (!books.length) {
+            listEl.innerHTML = `<div class="empty-shelf">還沒有收藏的故事喔，快按上方按鈕變出第一本吧！</div>`;
+            return;
+          }
+
+          listEl.innerHTML = "";
+          books.forEach((item) => {
+            const cover = item.story?.pages?.[0]?.imageUrl || "";
+            const title = item.story?.title || "未命名魔法繪本";
+            const placeText = item.meta?.place ? `・${item.meta.place}` : "";
+
+            const row = document.createElement("div");
+            row.className = "book-item";
+            row.innerHTML = `
+            <img class="book-thumb" src="${cover}" alt="封面" />
+            <div class="book-info">
+              <div class="book-title">${title}</div>
+              <div class="book-meta">${formatBookDate(item.createdAt)}${placeText}</div>
+            </div>
+            <div class="book-actions">
+              <button type="button" class="mini-btn" style="background:#FFE5EC; color:#D6336C;">閱讀</button>
+              <button type="button" class="mini-btn" style="background:#F3E8EE; color:#666;">刪除</button>
+            </div>
+          `;
+
+            const openBook = () => {
+              state.story = item.story;
+              state.pageIndex = 0;
+              document.getElementById("setupView").style.display = "none";
+              document.getElementById("readerView").style.display = "block";
+              renderPage();
+            };
+
+            row.querySelector(".book-info").addEventListener("click", openBook);
+            row
+              .querySelectorAll(".mini-btn")[0]
+              .addEventListener("click", openBook);
+            row
+              .querySelectorAll(".mini-btn")[1]
+              .addEventListener("click", async () => {
+                if (confirm(`確定要從書櫃移除《${title}》嗎？`)) {
+                  await deleteBookFromShelf(item.id);
+                }
+              });
+
+            listEl.appendChild(row);
+          });
+        } catch (err) {
+          listEl.innerHTML = `<div class="empty-shelf">無法載入書櫃（${err.message}）</div>`;
+        }
+      }
+
+      // ==================== 2. 角色卡設定與記憶 ====================
+      const CHAR_STORAGE_KEY = "sister_storybook_characters_v2";
+      const defaultCharacters = {
+        older: {
+          age: 6,
+          gender: "女生",
+          name: "姊姊",
+          hairAndOutfit: "綁雙馬尾、穿黃色連身裙",
+          favoriteToy: "小熊玩偶",
+          toyVisualEn: "cute small brown teddy bear plush",
+          appearanceEn:
+            "6-year-old Taiwanese girl with twin ponytails in a yellow dress",
+        },
+        younger: {
+          age: 3,
+          gender: "女生",
+          name: "妹妹",
+          hairAndOutfit: "短髮戴紅色髮夾、穿粉色吊帶褲",
+          favoriteToy: "小兔子玩偶",
+          toyVisualEn: "cute little white plush bunny",
+          appearanceEn:
+            "3-year-old Taiwanese toddler girl with short hair and a red hairclip in pink overalls",
+        },
+      };
+
+      function genderToEn(genderStr, ageNum) {
+        const g = (genderStr || "").trim().toLowerCase();
+        if (g.includes("男") || g === "boy" || g === "male")
+          return ageNum <= 4 ? "toddler boy" : "boy";
+        if (g.includes("女") || g === "girl" || g === "female")
+          return ageNum <= 4 ? "toddler girl" : "girl";
+        return ageNum <= 4 ? "toddler child" : "child";
+      }
+
+      function normalizeSavedGender(character, fallback) {
+        const gender = String(character.gender || "").trim().toLowerCase();
+        if (gender.includes("男") || gender === "boy" || gender === "male") {
+          character.gender = "男生";
+        } else if (gender.includes("女") || gender === "girl" || gender === "female") {
+          character.gender = "女生";
+        } else {
+          if (gender) console.warn("無法辨識儲存的性別，使用預設值:", gender);
+          character.gender = fallback.gender;
+        }
+        return character;
+      }
+
+      function loadCharacters() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(CHAR_STORAGE_KEY));
+          return {
+            older: normalizeSavedGender(
+              { ...defaultCharacters.older, ...(saved?.older || {}) },
+              defaultCharacters.older,
+            ),
+            younger: normalizeSavedGender(
+              { ...defaultCharacters.younger, ...(saved?.younger || {}) },
+              defaultCharacters.younger,
+            ),
+          };
+        } catch {
+          return {
+            older: { ...defaultCharacters.older },
+            younger: { ...defaultCharacters.younger },
+          };
+        }
+      }
+
+      function bindCharacterInputs() {
+        const chars = loadCharacters();
+        const fields = [
+          ["s1Name", chars.older, "name", "older"],
+          ["s1Age", chars.older, "age", "older"],
+          ["s1Gender", chars.older, "gender", "older"],
+          ["s1Toy", chars.older, "favoriteToy", "older"],
+          ["s1Hair", chars.older, "hairAndOutfit", "older"],
+          ["s1ToyEn", chars.older, "toyVisualEn", "older"],
+          ["s2Name", chars.younger, "name", "younger"],
+          ["s2Age", chars.younger, "age", "younger"],
+          ["s2Gender", chars.younger, "gender", "younger"],
+          ["s2Toy", chars.younger, "favoriteToy", "younger"],
+          ["s2Hair", chars.younger, "hairAndOutfit", "younger"],
+          ["s2ToyEn", chars.younger, "toyVisualEn", "younger"],
+        ];
+
+        fields.forEach(([id, obj, key, roleKey]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.value = obj[key] ?? "";
+          el.addEventListener("input", () => {
+            const rawVal = el.value.trim();
+            if (key === "age") {
+              const parsedAge = parseInt(rawVal, 10);
+              obj.age =
+                Number.isFinite(parsedAge) && parsedAge > 0
+                  ? parsedAge
+                  : defaultCharacters[roleKey].age;
+            } else {
+              obj[key] = rawVal || defaultCharacters[roleKey][key];
+            }
+            localStorage.setItem(CHAR_STORAGE_KEY, JSON.stringify(chars));
+          });
+        });
+        return chars;
+      }
+
+      function buildPayloadCharacters(chars) {
+        const buildOne = (c, fallback) => {
+          const age = Number(c.age) > 0 ? Number(c.age) : fallback.age;
+          const gender = (c.gender || "").trim() || fallback.gender;
+          const roleSubjectEn = genderToEn(gender, age);
+          const outfitPart = (c.hairAndOutfit || "").trim();
+          const appearanceEn = outfitPart
+            ? `${age}-year-old Taiwanese ${roleSubjectEn}, ${outfitPart}`
+            : `${age}-year-old Taiwanese ${roleSubjectEn}`;
+          return { ...fallback, ...c, age, gender, appearanceEn };
         };
-      } catch {
-        return defaultCharacters;
+        return {
+          older: buildOne(chars.older, defaultCharacters.older),
+          younger: buildOne(chars.younger, defaultCharacters.younger),
+        };
       }
-    }
 
-    function bindCharacterInputs() {
-      const chars = loadCharacters();
-      const fields = [
-        ["s1Name", chars.older, "name"],
-        ["s1Toy", chars.older, "favoriteToy"],
-        ["s1Hair", chars.older, "hairAndOutfit"],
-        ["s1ToyEn", chars.older, "toyVisualEn"],
-        ["s2Name", chars.younger, "name"],
-        ["s2Toy", chars.younger, "favoriteToy"],
-        ["s2Hair", chars.younger, "hairAndOutfit"],
-        ["s2ToyEn", chars.younger, "toyVisualEn"]
+      const currentCharacters = bindCharacterInputs();
+
+      // ==================== 3. 選項與隨機抽籤池 ====================
+      const state = {
+        place: "會發光的糖果森林",
+        companion: "長著小翅膀的橘貓",
+        event: "幫迷路的小星星找回家的路",
+        story: null,
+        pageIndex: 0,
+      };
+
+      const extraPlaces = [
+        { label: "🍭 糖果森林", val: "會發光的糖果森林" },
+        { label: "🐠 海底城堡", val: "泡泡海底水晶城堡" },
+        { label: "☁️ 雲朵樂園", val: "軟綿綿的雲朵遊樂園" },
+        { label: "🌙 月亮餅乾屋", val: "用星星餅乾蓋成的月亮小屋" },
+        { label: "🌈 彩虹溜滑梯", val: "通往天空盡頭的彩虹溜滑梯" },
+        { label: "🧸 布偶樹屋", val: "藏在巨樹頂端的毛茸茸樹屋" },
       ];
 
-      fields.forEach(([id, obj, key]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.value = obj[key] || "";
-        el.addEventListener("input", () => {
-          obj[key] = el.value.trim() || defaultCharacters[id.startsWith("s1") ? "older" : "younger"][key];
-          localStorage.setItem(CHAR_STORAGE_KEY, JSON.stringify(chars));
+      const extraCompanions = [
+        { label: "🐱 飛天小橘貓", val: "長著小翅膀的橘貓" },
+        { label: "🦕 草莓小恐龍", val: "愛吃草莓的害羞小恐龍" },
+        { label: "🦄 彩虹獨角獸", val: "會變出彩虹的迷你獨角獸" },
+        { label: "🐧 暖呼呼小企鵝", val: "圍著圍巾的暖呼呼小企鵝" },
+        { label: "🦊 燈籠小狐狸", val: "尾巴會發亮的小狐狸" },
+        { label: "🐢 星星小海龜", val: "背上閃著星光的小海龜" },
+      ];
+
+      const extraEvents = [
+        { label: "⭐ 找回小星星", val: "幫迷路的小星星找回家的路" },
+        { label: "🫖 睡衣茶話會", val: "舉辦一場森林動物睡衣茶話會" },
+        { label: "🎵 晚安音樂盒", val: "尋找藏在樹洞裡的晚安音樂盒" },
+        { label: "🫧 吹出魔法泡泡", val: "用會發光的肥皂水吹出大泡泡" },
+        { label: "🧩 拼出晚安拼圖", val: "把散落的星星拼圖拼成完整月亮" },
+        { label: "🧸 幫玩偶蓋棉被", val: "替所有小動物與玩偶鋪好軟綿綿棉被" },
+      ];
+
+      function sampleItems(pool, count = 3) {
+        const copy = [...pool];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy.slice(0, Math.min(count, copy.length));
+      }
+
+      function renderRandomGroup(groupName, pool, count = 3) {
+        const group = document.querySelector(
+          `.options[data-group="${groupName}"]`,
+        );
+        if (!group) return;
+        const pickedList = sampleItems(pool, count);
+        group.innerHTML = "";
+
+        pickedList.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "opt-btn";
+          btn.dataset.val = item.val;
+          btn.textContent = item.label;
+          group.appendChild(btn);
+        });
+
+        const buttons = Array.from(group.querySelectorAll(".opt-btn"));
+        const activeBtn = buttons[Math.floor(Math.random() * buttons.length)];
+        activeBtn.classList.add("active");
+        state[groupName] = activeBtn.dataset.val;
+      }
+
+      document.querySelectorAll(".options").forEach((group) => {
+        group.addEventListener("click", (e) => {
+          const btn = e.target.closest(".opt-btn");
+          if (!btn) return;
+          group
+            .querySelectorAll(".opt-btn")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state[group.dataset.group] = btn.dataset.val;
         });
       });
 
-      return chars;
-    }
-
-    const currentCharacters = bindCharacterInputs();
-    // 選項切換
-    document.querySelectorAll(".options").forEach(group => {
-      group.addEventListener("click", (e) => {
-        const btn = e.target.closest(".opt-btn");
-        if (!btn) return;
-        group.querySelectorAll(".opt-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state[group.dataset.group] = btn.dataset.val;
+      document.getElementById("randomBtn").addEventListener("click", () => {
+        renderRandomGroup("place", extraPlaces, 3);
+        renderRandomGroup("companion", extraCompanions, 3);
+        renderRandomGroup("event", extraEvents, 3);
       });
-    });
 
-    // 生成故事
-    const genBtn = document.getElementById("genBtn");
-    genBtn.addEventListener("click", async () => {
-      genBtn.disabled = true;
-      genBtn.textContent = "🎨 魔法精靈正在畫圖寫故事（約 8 秒）...";
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+      // ==================== 4. 生成繪本並自動存書櫃 ====================
+      const genBtn = document.getElementById("genBtn");
+      genBtn.addEventListener("click", async () => {
+        genBtn.disabled = true;
+        genBtn.textContent = "🎨 魔法精靈正在畫圖寫故事（約 8 秒）...";
+        try {
+          const payloadChars = buildPayloadCharacters(currentCharacters);
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              place: state.place,
+              companion: state.companion,
+              event: state.event,
+              characters: payloadChars,
+              sisterName: payloadChars.older.name,
+              littleSisterName: payloadChars.younger.name,
+            }),
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+
+          state.story = data;
+          state.pageIndex = 0;
+
+          // 自動存入 IndexedDB 繪本書櫃
+          await saveBookToShelf(data, {
             place: state.place,
             companion: state.companion,
             event: state.event,
-            sisterName: "姊姊",
-            littleSisterName: "妹妹"
-          })
-        });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
+          });
 
-        state.story = data;
-        state.pageIndex = 0;
-        document.getElementById("setupView").style.display = "none";
-        document.getElementById("readerView").style.display = "block";
-        renderPage();
-      } catch (err) {
-        alert("生成失敗：" + err.message);
-      } finally {
-        genBtn.disabled = false;
-        genBtn.textContent = "✨ 變出今晚的繪本！";
-      }
-    });
-
-    function renderPage() {
-      const { story, pageIndex } = state;
-      const page = story.pages[pageIndex];
-      const total = story.pages.length;
-
-      document.getElementById("bookTitle").textContent = story.title;
-      document.getElementById("pageIndicator").textContent = `${pageIndex + 1} / ${total}`;
-      document.getElementById("pageImg").src = page.imageUrl || "";
-      document.getElementById("soundBadge").textContent = page.soundEffect || "✨";
-      document.getElementById("storyText").textContent = page.text;
-
-      const bedtimeBox = document.getElementById("bedtimeBox");
-      if (pageIndex === total - 1 && story.bedtimeQuestion) {
-        bedtimeBox.style.display = "block";
-        bedtimeBox.innerHTML = `<strong>💬 爸爸問一問：</strong><br>${story.bedtimeQuestion}`;
-      } else {
-        bedtimeBox.style.display = "none";
-      }
-
-      document.getElementById("prevBtn").disabled = pageIndex === 0;
-      document.getElementById("nextBtn").textContent = pageIndex === total - 1 ? "🌟 看完囉！" : "下一頁 ➡️";
-    }
-
-
-    // Randomize place and companion
-    const extraPlaces = [
-      { label: "🍭 糖果森林", val: "會發光的糖果森林" },
-      { label: "🐠 海底城堡", val: "泡泡海底水晶城堡" },
-      { label: "☁️ 雲朵樂園", val: "軟綿綿的雲朵遊樂園" },
-      { label: "🌙 月亮餅乾屋", val: "用星星餅乾蓋成的月亮小屋" },
-      { label: "🌈 彩虹溜滑梯", val: "通往天空盡頭的彩虹溜滑梯" },
-      { label: "🧸 布偶樹屋", val: "藏在巨樹頂端的毛茸茸樹屋" }
-    ];
-
-    const extraCompanions = [
-      { label: "🐱 飛天小橘貓", val: "長著小翅膀的橘貓" },
-      { label: "🦕 草莓小恐龍", val: "愛吃草莓的害羞小恐龍" },
-      { label: "🦄 彩虹獨角獸", val: "會變出彩虹的迷你獨角獸" },
-      { label: "🐧 暖呼呼小企鵝", val: "圍著圍巾的暖呼呼小企鵝" },
-      { label: "🦊 燈籠小狐狸", val: "尾巴會發亮的小狐狸" },
-      { label: "🐢 星星小海龜", val: "背上閃著星光的小海龜" }
-    ];
-
-    const extraEvents = [
-      { label: "⭐ 找回小星星", val: "幫迷路的小星星找回家的路" },
-      { label: "🫖 睡衣茶話會", val: "舉辦一場森林動物睡衣茶話會" },
-      { label: "🎵 晚安音樂盒", val: "尋找藏在樹洞裡的晚安音樂盒" },
-      { label: "🫧 吹出魔法泡泡", val: "用會發光的肥皂水吹出大泡泡" },
-      { label: "🧩 拼出晚安拼圖", val: "把散落的星星拼圖拼成完整月亮" },
-      { label: "🧸 幫玩偶蓋棉被", val: "替所有小動物與玩偶鋪好軟綿綿棉被" }
-    ];
-
-    function sampleItems(pool, count = 3) {
-      const copy = [...pool];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy.slice(0, Math.min(count, copy.length));
-    }
-
-    function renderRandomGroup(groupName, pool, count = 3) {
-      const group = document.querySelector(`.options[data-group="${groupName}"]`);
-      if (!group) return;
-
-      const pickedList = sampleItems(pool, count);
-      group.innerHTML = "";
-
-      pickedList.forEach((item, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "opt-btn" + (idx === 0 ? " active" : "");
-        btn.dataset.val = item.val;
-        btn.textContent = item.label;
-        group.appendChild(btn);
+          document.getElementById("setupView").style.display = "none";
+          document.getElementById("readerView").style.display = "block";
+          renderPage();
+        } catch (err) {
+          alert("生成失敗：" + err.message);
+        } finally {
+          genBtn.disabled = false;
+          genBtn.textContent = "✨ 變出今晚的繪本！";
+        }
       });
 
-      // 預設選中抽出的第一個，或從這 3 個裡再挑一個
-      const buttons = Array.from(group.querySelectorAll(".opt-btn"));
-      const activeBtn = buttons[Math.floor(Math.random() * buttons.length)];
-      buttons.forEach((b) => b.classList.remove("active"));
-      activeBtn.classList.add("active");
-      state[groupName] = activeBtn.dataset.val;
-    }
+      // ==================== 5. 閱讀器渲染與整本連播 ====================
+      function renderPage() {
+        const { story, pageIndex } = state;
+        const page = story.pages[pageIndex];
+        const total = story.pages.length;
 
-    function randomizeAdventure() {
-      renderRandomGroup("place", extraPlaces, 3);
-      renderRandomGroup("companion", extraCompanions, 3);
-      renderRandomGroup("event", extraEvents, 3);
-    }
+        document.getElementById("bookTitle").textContent = story.title;
+        document.getElementById("pageIndicator").textContent =
+          `${pageIndex + 1} / ${total}`;
+        document.getElementById("pageImg").src = page.imageUrl || "";
+        document.getElementById("soundBadge").textContent =
+          page.soundEffect || "✨";
+        document.getElementById("storyText").textContent = page.text;
 
-    document.getElementById("randomBtn").addEventListener("click", () => {
-      randomizeAdventure();
-    });
-
-    const playState = {
-      autoPlay: false,
-      rate: 0.8, // 0.8 較柔和適合睡前，可切換為 0.95
-      isSpeaking: false
-    };
-
-    function stopSpeech(cancelAuto = true) {
-      if (cancelAuto) {
-        playState.autoPlay = false;
-        updateAutoPlayButton();
-      }
-      playState.isSpeaking = false;
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    }
-
-    function updateAutoPlayButton() {
-      const btn = document.getElementById("autoPlayBtn");
-      if (!btn) return;
-      btn.textContent = playState.autoPlay ? "⏹️ 停止連播" : "▶️ 整本連播";
-    }
-
-    function updateRateButton() {
-      const btn = document.getElementById("rateBtn");
-      if (!btn) return;
-      btn.textContent = playState.rate <= 0.8 ? "🐢 慢速 (0.8x)" : "🐇 正常 (0.95x)";
-    }
-
-    function speakCurrentPage(onEndedCallback = null) {
-      if (!("speechSynthesis" in window) || !state.story) return;
-      const page = state.story.pages[state.pageIndex];
-      if (!page) return;
-
-      stopSpeech(false);
-
-      // 同時念出擬聲詞與故事內文，最後一頁順便帶出睡前小問題
-      let fullText = `${page.soundEffect ? page.soundEffect + "。" : ""}${page.text}`;
-      if (state.pageIndex === state.story.pages.length - 1 && state.story.bedtimeQuestion) {
-        fullText += `。最後，爸爸問一問：${state.story.bedtimeQuestion}`;
-      }
-
-      const utter = new SpeechSynthesisUtterance(fullText);
-      utter.lang = "zh-TW";
-      utter.rate = playState.rate;
-      utter.pitch = 1.05;
-
-      // 優先挑選繁體中文語音包（若裝置有提供）
-      const voices = window.speechSynthesis.getVoices();
-      const zhVoice = voices.find(v => v.lang.includes("zh-TW") || v.lang.includes("TW"))
-        || voices.find(v => v.lang.startsWith("zh"));
-      if (zhVoice) utter.voice = zhVoice;
-
-      utter.onstart = () => {
-        playState.isSpeaking = true;
-      };
-
-      utter.onend = () => {
-        playState.isSpeaking = false;
-        if (typeof onEndedCallback === "function") {
-          onEndedCallback();
+        const bedtimeBox = document.getElementById("bedtimeBox");
+        if (pageIndex === total - 1 && story.bedtimeQuestion) {
+          bedtimeBox.style.display = "block";
+          bedtimeBox.innerHTML = `<strong>💬 爸爸問一問：</strong><br>${story.bedtimeQuestion}`;
+        } else {
+          bedtimeBox.style.display = "none";
         }
-      };
 
-      utter.onerror = () => {
+        document.getElementById("prevBtn").disabled = pageIndex === 0;
+        document.getElementById("nextBtn").textContent =
+          pageIndex === total - 1 ? "🌟 看完囉！" : "下一頁 ➡️";
+      }
+
+      const playState = { autoPlay: false, rate: 0.8, isSpeaking: false };
+
+      function stopSpeech(cancelAuto = true) {
+        if (cancelAuto) {
+          playState.autoPlay = false;
+          document.getElementById("autoPlayBtn").textContent = "▶️ 整本連播";
+        }
         playState.isSpeaking = false;
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
+
+      function speakCurrentPage(onEndedCallback = null) {
+        if (!("speechSynthesis" in window) || !state.story) return;
+        const page = state.story.pages[state.pageIndex];
+        if (!page) return;
+
+        stopSpeech(false);
+        let fullText = `${page.soundEffect ? page.soundEffect + "。" : ""}${page.text}`;
+        if (
+          state.pageIndex === state.story.pages.length - 1 &&
+          state.story.bedtimeQuestion
+        ) {
+          fullText += `。最後，爸爸問一問：${state.story.bedtimeQuestion}`;
+        }
+
+        const utter = new SpeechSynthesisUtterance(fullText);
+        utter.lang = "zh-TW";
+        utter.rate = playState.rate;
+        utter.pitch = 1.05;
+
+        const voices = window.speechSynthesis.getVoices();
+        const zhVoice =
+          voices.find(
+            (v) => v.lang.includes("zh-TW") || v.lang.includes("TW"),
+          ) || voices.find((v) => v.lang.startsWith("zh"));
+        if (zhVoice) utter.voice = zhVoice;
+
+        utter.onstart = () => {
+          playState.isSpeaking = true;
+        };
+        utter.onend = () => {
+          playState.isSpeaking = false;
+          if (typeof onEndedCallback === "function") onEndedCallback();
+        };
+        utter.onerror = () => {
+          playState.isSpeaking = false;
+          playState.autoPlay = false;
+          document.getElementById("autoPlayBtn").textContent = "▶️ 整本連播";
+        };
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      function handleAutoAdvance() {
+        if (!playState.autoPlay || !state.story) return;
+        if (state.pageIndex < state.story.pages.length - 1) {
+          state.pageIndex++;
+          renderPage();
+          setTimeout(() => {
+            if (playState.autoPlay) speakCurrentPage(handleAutoAdvance);
+          }, 600);
+        } else {
+          playState.autoPlay = false;
+          document.getElementById("autoPlayBtn").textContent = "▶️ 整本連播";
+        }
+      }
+
+      document.getElementById("speakBtn").addEventListener("click", () => {
+        if (playState.isSpeaking && !playState.autoPlay) {
+          stopSpeech(true);
+          return;
+        }
         playState.autoPlay = false;
-        updateAutoPlayButton();
-      };
+        document.getElementById("autoPlayBtn").textContent = "▶️ 整本連播";
+        speakCurrentPage(null);
+      });
 
-      window.speechSynthesis.speak(utter);
-    }
+      document.getElementById("autoPlayBtn").addEventListener("click", () => {
+        if (playState.autoPlay) {
+          stopSpeech(true);
+          return;
+        }
+        playState.autoPlay = true;
+        document.getElementById("autoPlayBtn").textContent = "⏹️ 停止連播";
+        speakCurrentPage(handleAutoAdvance);
+      });
 
-    function handleAutoAdvance() {
-      if (!playState.autoPlay || !state.story) return;
-      if (state.pageIndex < state.story.pages.length - 1) {
-        state.pageIndex++;
-        renderPage();
-        // 稍微停頓 600ms 再念下一頁，節奏更像翻書
-        setTimeout(() => {
-          if (playState.autoPlay) {
-            speakCurrentPage(handleAutoAdvance);
+      document.getElementById("rateBtn").addEventListener("click", () => {
+        playState.rate = playState.rate <= 0.8 ? 0.95 : 0.8;
+        document.getElementById("rateBtn").textContent =
+          playState.rate <= 0.8 ? "🐢 慢速 (0.8x)" : "🐇 正常 (0.95x)";
+        if (playState.isSpeaking) {
+          speakCurrentPage(playState.autoPlay ? handleAutoAdvance : null);
+        }
+      });
+
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        stopSpeech(true);
+        if (state.pageIndex > 0) {
+          state.pageIndex--;
+          renderPage();
+        }
+      });
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        if (!state.story) return;
+
+        if (state.pageIndex < state.story.pages.length - 1) {
+          state.pageIndex++;
+          renderPage();
+
+          // 只有在非「整本連播」模式下，翻到下一頁才自動開始朗讀該頁
+          if (!playState.autoPlay) {
+            speakCurrentPage(null);
           }
-        }, 600);
-      } else {
-        playState.autoPlay = false;
-        updateAutoPlayButton();
-      }
-    }
-
-    document.getElementById("speakBtn").addEventListener("click", () => {
-      if (playState.isSpeaking && !playState.autoPlay) {
+        } else {
+          // 已經到最後一頁（🌟 看完囉！）時停止朗讀
+          stopSpeech(true);
+        }
+      });
+      document.getElementById("backBtn").addEventListener("click", () => {
         stopSpeech(true);
-        return;
-      }
-      playState.autoPlay = false;
-      updateAutoPlayButton();
-      speakCurrentPage(null);
-    });
+        document.getElementById("readerView").style.display = "none";
+        document.getElementById("setupView").style.display = "block";
+      });
 
-    document.getElementById("autoPlayBtn").addEventListener("click", () => {
-      if (playState.autoPlay) {
-        stopSpeech(true);
-        return;
-      }
-      playState.autoPlay = true;
-      updateAutoPlayButton();
-      speakCurrentPage(handleAutoAdvance);
-    });
-
-    document.getElementById("rateBtn").addEventListener("click", () => {
-      playState.rate = playState.rate <= 0.8 ? 0.95 : 0.8;
-      updateRateButton();
-      if (playState.isSpeaking) {
-        speakCurrentPage(playState.autoPlay ? handleAutoAdvance : null);
-      }
-    });
-
-    // 切換上下頁或回首頁時停止朗讀
-    document.getElementById("prevBtn").addEventListener("click", () => {
-      stopSpeech(true);
-      if (state.pageIndex > 0) { state.pageIndex--; renderPage(); }
-    });
-    document.getElementById("nextBtn").addEventListener("click", () => {
-      stopSpeech(true);
-      if (state.pageIndex < state.story.pages.length - 1) { state.pageIndex++; renderPage(); }
-    });
-    document.getElementById("backBtn").addEventListener("click", () => {
-      stopSpeech(true);
-      document.getElementById("readerView").style.display = "none";
-      document.getElementById("setupView").style.display = "block";
-    });
-  </script>
-</body>
-
+      // 頁面載入時渲染已收藏書櫃
+      renderBookshelf();
+    </script>
+  </body>
 </html>
