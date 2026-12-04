@@ -151,7 +151,7 @@ test("describes a photo using Gemini without generating story images", async () 
     calls.push(JSON.parse(options.body));
     if (calls.length === 1) return new Response("limited", { status: 429 });
     return new Response(JSON.stringify({
-      candidates: [{ content: { parts: [{ text: JSON.stringify({ hairAndOutfit: "短髮、藍色上衣" }) }] } }],
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ hairAndOutfit: "短髮、藍色上衣", age: 5, gender: "男生" }) }] } }],
     }));
   };
   try {
@@ -160,11 +160,46 @@ test("describes a photo using Gemini without generating story images", async () 
       AI: { run: () => { throw new Error("unexpected image generation"); } },
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { hairAndOutfit: "短髮、藍色上衣" });
+    assert.deepEqual(await response.json(), { hairAndOutfit: "短髮、藍色上衣", age: 5, gender: "男生" });
     assert.equal(calls.length, 2);
     assert.deepEqual(calls[1].contents[0].parts[1], {
       inlineData: { mimeType: "image/jpeg", data: "YWJj" },
     });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("reports uncertain age and gender without guessing", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ hairAndOutfit: "黑髮", age: 0, gender: "不確定" }) }] } }],
+  }));
+  try {
+    const response = await worker.fetch(photoRequest("data:image/jpeg;base64,YWJj"), env);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { hairAndOutfit: "黑髮", age: null, gender: null });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rejects malformed age or gender in photo analysis", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const result of [
+      { age: 100, gender: "女生" },
+      { age: 3.5, gender: "女生" },
+      { age: 5, gender: "未知" },
+      { age: 5 },
+    ]) {
+      globalThis.fetch = async () => new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ hairAndOutfit: "黑髮", ...result }) }] } }],
+      }));
+      const response = await worker.fetch(photoRequest("data:image/jpeg;base64,YWJj"), env);
+      assert.equal(response.status, 500);
+      assert.match((await response.json()).error, /無效的年齡或性別/);
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -100,7 +100,7 @@ export default {
         const text = await generateWithGemini({
           contents: [{
             parts: [
-              { text: "請為兒童繪本的角色卡描述照片中一位人物可見的髮型、髮色、服裝和配件，使用簡短繁體中文。只描述可見的特徵，不推測年齡、性別、身份或其他個人資訊。若沒有清楚可見的人物，回傳空字串。" },
+              { text: "請為兒童繪本的角色卡描述照片中一位人物可見的髮型、髮色、服裝和配件，使用簡短繁體中文。估計人物年齡（1 至 99 歲的整數）與外表呈現的性別（男生或女生）；如果年齡無法判斷或小於 1 歲，年齡回傳 0，如果性別外表無法判斷，性別回傳「不確定」。不要推測身份或其他個人資訊。若沒有清楚可見的人物，髮型與服裝描述回傳空字串。" },
               { inlineData: { mimeType: "image/jpeg", data: encoded } },
             ],
           }],
@@ -108,17 +108,29 @@ export default {
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",
-              properties: { hairAndOutfit: { type: "STRING" } },
-              required: ["hairAndOutfit"],
+              properties: {
+                hairAndOutfit: { type: "STRING" },
+                age: { type: "INTEGER" },
+                gender: { type: "STRING", enum: ["男生", "女生", "不確定"] },
+              },
+              required: ["hairAndOutfit", "age", "gender"],
             },
             maxOutputTokens: 512,
           },
         });
-        const description = JSON.parse(text).hairAndOutfit;
+        const { hairAndOutfit: description, age, gender } = JSON.parse(text);
         if (typeof description !== "string" || !description.trim()) {
           throw new Error("照片中沒有清楚可辨識的人物，請換一張照片");
         }
-        return new Response(JSON.stringify({ hairAndOutfit: description.trim() }), {
+        if (!Number.isInteger(age) || age < 0 || age > 99 ||
+            !["男生", "女生", "不確定"].includes(gender)) {
+          throw new Error("照片分析回傳了無效的年齡或性別，請重試");
+        }
+        return new Response(JSON.stringify({
+          hairAndOutfit: description.trim(),
+          age: age === 0 ? null : age,
+          gender: gender === "不確定" ? null : gender,
+        }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }

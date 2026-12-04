@@ -283,7 +283,7 @@
             </summary>
             <div style="margin-top: 10px; font-size: 0.92rem">
               <p class="photo-note">
-                選擇照片後會將照片傳送至 Google Gemini 分析，產生可編輯的髮型與服裝描述；照片不會儲存在此裝置的角色卡中。請使用有權分享的照片。
+                選擇照片後會將照片傳送至 Google Gemini 分析，填入可編輯的髮型、服裝、年齡及性別。年齡與性別僅為依外表估計，可能不準確，請確認並修改；照片不會儲存在此裝置的角色卡中。請使用有權分享的照片。
               </p>
               <div style="font-weight: bold; margin-bottom: 4px">
                 角色一（預設：姊姊 6歲・女生）
@@ -939,12 +939,17 @@
       document.querySelectorAll("[data-photo-character]").forEach((group) => {
         const inputs = group.querySelectorAll('input[type="file"]');
         const status = group.querySelector(".photo-status");
-        const hairInput = document.getElementById(`${group.dataset.photoCharacter}Hair`);
+        const characterId = group.dataset.photoCharacter;
+        const fields = [
+          { key: "hairAndOutfit", label: "髮型/服裝", input: document.getElementById(`${characterId}Hair`) },
+          { key: "age", label: "年齡", input: document.getElementById(`${characterId}Age`) },
+          { key: "gender", label: "性別", input: document.getElementById(`${characterId}Gender`) },
+        ];
         inputs.forEach((input) => {
           input.addEventListener("change", async () => {
             const file = input.files[0];
             if (!file) return;
-            const originalValue = hairInput.value;
+            const originalValues = fields.map((field) => field.input.value);
             inputs.forEach((item) => { item.disabled = true; });
             status.textContent = "正在分析照片...";
             try {
@@ -959,12 +964,25 @@
               if (typeof data.hairAndOutfit !== "string" || !data.hairAndOutfit.trim()) {
                 throw new Error("照片分析未產生角色描述");
               }
-              if (hairInput.value !== originalValue) {
-                throw new Error("髮型/服裝已修改，未覆蓋您的內容；請重新選擇照片");
+              if (!(data.age === null || (Number.isInteger(data.age) && data.age >= 1 && data.age <= 99)) ||
+                  !(data.gender === null || ["男生", "女生"].includes(data.gender))) {
+                throw new Error("照片分析未回傳有效的年齡或性別，請確認 API 已更新");
               }
-              hairInput.value = data.hairAndOutfit.trim();
-              hairInput.dispatchEvent(new Event("input", { bubbles: true }));
-              status.textContent = "已填入髮型/服裝描述，您可以再修改。";
+              data.hairAndOutfit = data.hairAndOutfit.trim();
+              const unchanged = [];
+              fields.forEach((field, index) => {
+                if (field.input.value !== originalValues[index]) {
+                  unchanged.push(`${field.label}已修改`);
+                } else if (data[field.key] === null) {
+                  unchanged.push(`${field.label}無法判斷`);
+                } else {
+                  field.input.value = String(data[field.key]);
+                  field.input.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+              });
+              status.textContent = unchanged.length
+                ? `已填入可用的照片分析結果；${unchanged.join("、")}，保留原值。請確認並修改。`
+                : "已填入照片分析結果，請確認年齡與性別並修改。";
             } catch (err) {
               status.textContent = `照片分析失敗：${err.message}`;
             } finally {
