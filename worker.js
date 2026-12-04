@@ -48,8 +48,82 @@ export default {
       return `${age}-year-old Taiwanese ${roleEn} (${outfitText})`;
     }
 
+    async function generateWithGemini(body) {
+      for (const model of GEMINI_MODELS) {
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const response = await fetch(geminiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (response.status === 429) {
+          console.warn(`Gemini model ${model} quota or rate limit reached`);
+          continue;
+        }
+        const data = await response.json();
+        if (!response.ok || data.error) {
+          throw new Error(data.error?.message || `Gemini HTTP ${response.status}`);
+        }
+        const candidate = data.candidates?.[0];
+        const text = candidate?.content?.parts?.map((p) => p.text || "").join("") || "";
+        if (!text) {
+          throw new Error(
+            `Gemini 無文字輸出 (finishReason: ${candidate?.finishReason || "unknown"})`,
+          );
+        }
+        return text;
+      }
+      throw new Error("所有 Gemini 模型都已達到配額或速率限制，請稍後再試");
+    }
+
     try {
-      const { place, companion, event, characters = {} } = await request.json();
+      const body = await request.json();
+      if (new URL(request.url).pathname === "/describe-character") {
+        const { image } = body;
+        const prefix = "data:image/jpeg;base64,";
+        const encoded = typeof image === "string" && image.startsWith(prefix)
+          ? image.slice(prefix.length)
+          : "";
+        const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+        if (
+          !encoded ||
+          encoded.length % 4 !== 0 ||
+          encoded.length > 2_796_204 ||
+          encoded.length / 4 * 3 - padding > 2 * 1024 * 1024 ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
+        ) {
+          return new Response(JSON.stringify({ error: "請提供有效且不超過 2 MB 的 JPEG 照片" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const text = await generateWithGemini({
+          contents: [{
+            parts: [
+              { text: "請為兒童繪本的角色卡描述照片中一位人物可見的髮型、髮色、服裝和配件，使用簡短繁體中文。只描述可見的特徵，不推測年齡、性別、身份或其他個人資訊。若沒有清楚可見的人物，回傳空字串。" },
+              { inlineData: { mimeType: "image/jpeg", data: encoded } },
+            ],
+          }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: { hairAndOutfit: { type: "STRING" } },
+              required: ["hairAndOutfit"],
+            },
+            maxOutputTokens: 512,
+          },
+        });
+        const description = JSON.parse(text).hairAndOutfit;
+        if (typeof description !== "string" || !description.trim()) {
+          throw new Error("照片中沒有清楚可辨識的人物，請換一張照片");
+        }
+        return new Response(JSON.stringify({ hairAndOutfit: description.trim() }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { place, companion, event, characters = {} } = body;
       const defaultOlder = {
         age: 6,
         gender: "女生",
@@ -102,12 +176,12 @@ export default {
 
 請根據使用者選擇的「場景：${place}」、「夥伴：${companion}」、「事件：${event}」，創作一個溫馨、節奏輕快的 6 頁繪本故事：
 1. 故事中請自然使用「${older.name}」與「${younger.name}」的名字，並讓他們的「${older.favoriteToy}」與「${younger.favoriteToy}」在冒險或安撫情緒時派上用場。
-2. 每頁文字控制在 45～65 個繁體中文字以內，多用短句、對話與生動的擬聲詞（如：咕嚕咕嚕、閃亮亮、蹦蹦跳），方便睡前朗讀。
+2. 每頁文字控制在 70～120 個繁體中文字以內，多用短句、對話與生動的擬聲詞（如：咕嚕咕嚕、閃亮亮、蹦蹦跳），方便睡前朗讀。
 3. 故事中展現兩位孩子互相幫忙的互動，結尾溫馨平靜，適合準備入睡。
 4. 每一頁需提供一段英文的 imagePrompt，必須包含兩位角色與玩偶的視覺描述（${older.appearanceEn} holding a ${older.toyVisualEn}, and ${younger.appearanceEn} holding a ${younger.toyVisualEn}），並統一加上畫風前綴："Soft watercolor children's book illustration, warm pastel colors, cozy storybook style, no text, "。
 5. 最後附上一句給「${older.name}」與「${younger.name}」的「睡前親子互動小問題」。
 `;
-      const geminiBody = JSON.stringify({
+      const geminiBody = {
         contents: [{ parts: [{ text: systemPrompt }] }],
         generationConfig: {
           responseMimeType: "application/json",
@@ -135,43 +209,9 @@ export default {
           temperature: 0.7,
           maxOutputTokens: 4096,
         },
-      });
+      };
 
-      let geminiData;
-      for (const model of GEMINI_MODELS) {
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-        const geminiRes = await fetch(geminiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: geminiBody,
-        });
-
-        if (geminiRes.status === 429) {
-          console.warn(`Gemini model ${model} quota or rate limit reached`);
-          continue;
-        }
-
-        geminiData = await geminiRes.json();
-        if (!geminiRes.ok || geminiData.error) {
-          throw new Error(
-            geminiData.error?.message || `Gemini HTTP ${geminiRes.status}`,
-          );
-        }
-        break;
-      }
-
-      if (!geminiData) {
-        throw new Error("所有 Gemini 模型都已達到配額或速率限制，請稍後再試");
-      }
-
-      const candidate = geminiData.candidates?.[0];
-      const rawText =
-        candidate?.content?.parts?.map((p) => p.text || "").join("") || "";
-      if (!rawText) {
-        throw new Error(
-          `Gemini 無文字輸出 (finishReason: ${candidate?.finishReason || "unknown"})`,
-        );
-      }
+      const rawText = await generateWithGemini(geminiBody);
 
       const firstBrace = rawText.indexOf("{");
       const lastBrace = rawText.lastIndexOf("}");

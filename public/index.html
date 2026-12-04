@@ -116,6 +116,21 @@
         border: 1px solid #ddd;
         font-size: 0.9rem;
       }
+      .photo-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      .photo-actions input {
+        max-width: 100%;
+        font-size: 0.85rem;
+      }
+      .photo-note, .photo-status {
+        color: #66575b;
+        font-size: 0.82rem;
+        line-height: 1.5;
+      }
       /* 閱讀器樣式 */
       .reader {
         display: none;
@@ -257,7 +272,7 @@
   <body>
     <div class="app">
       <h1>🌙 姊妹的睡前魔法繪本</h1>
-      <div class="app-version" aria-label="應用程式版本">版本 1.0.0</div>
+      <div class="app-version" aria-label="應用程式版本">版本 1.0.1</div>
 
       <!-- 選單與書櫃畫面 -->
       <div id="setupView">
@@ -267,6 +282,9 @@
               👩‍👧‍👧 角色卡設定（可自訂名字、年紀、性別、髮型與玩偶）
             </summary>
             <div style="margin-top: 10px; font-size: 0.92rem">
+              <p class="photo-note">
+                選擇照片後會將照片傳送至 Google Gemini 分析，產生可編輯的髮型與服裝描述；照片不會儲存在此裝置的角色卡中。請使用有權分享的照片。
+              </p>
               <div style="font-weight: bold; margin-bottom: 4px">
                 角色一（預設：姊姊 6歲・女生）
               </div>
@@ -307,6 +325,13 @@
                   class="char-input"
                   placeholder="玩偶英文（例：brown teddy bear）"
                 />
+              </div>
+              <div data-photo-character="s1">
+                <div class="photo-actions">
+                  <label>📷 拍照 <input type="file" accept="image/*" capture="user" aria-label="拍攝角色一照片" /></label>
+                  <label>🖼️ 選照片 <input type="file" accept="image/*" aria-label="選擇角色一照片" /></label>
+                </div>
+                <div class="photo-status" role="status" aria-live="polite"></div>
               </div>
 
               <div style="font-weight: bold; margin-bottom: 4px">
@@ -350,6 +375,13 @@
                   placeholder="玩偶英文（例：white plush bunny）"
                 />
               </div>
+              <div data-photo-character="s2">
+                <div class="photo-actions">
+                  <label>📷 拍照 <input type="file" accept="image/*" capture="user" aria-label="拍攝角色二照片" /></label>
+                  <label>🖼️ 選照片 <input type="file" accept="image/*" aria-label="選擇角色二照片" /></label>
+                </div>
+                <div class="photo-status" role="status" aria-live="polite"></div>
+              </div>
             </div>
           </details>
 
@@ -367,6 +399,30 @@
             </button>
             <button type="button" class="opt-btn" data-val="軟綿綿的雲朵遊樂園">
               ☁️ 雲朵樂園
+            </button>
+            <button type="button" class="opt-btn" data-val="用星星餅乾蓋成的月亮小屋">
+              🌙 月亮餅乾屋
+            </button>
+            <button type="button" class="opt-btn" data-val="通往天空盡頭的彩虹溜滑梯">
+              🌈 彩虹溜滑梯
+            </button>
+            <button type="button" class="opt-btn" data-val="藏在巨樹頂端的毛茸茸樹屋">
+              🧸 布偶樹屋
+            </button>
+            <button type="button" class="opt-btn" data-val="櫻花飄落的村莊">
+              🌸 櫻花村莊
+            </button>
+            <button type="button" class="opt-btn" data-val="穿梭在星空中的火車">
+              🚂 星空列車
+            </button>
+            <button type="button" class="opt-btn" data-val="會發光的蘑菇花園">
+              🍄 蘑菇花園
+            </button>
+            <button type="button" class="opt-btn" data-val="飄浮在天空中的彩虹島">
+              🏝️ 彩虹浮島
+            </button>
+            <button type="button" class="opt-btn" data-val="充滿魔法故事的圖書館">
+              📚 魔法圖書館
             </button>
           </div>
 
@@ -393,6 +449,30 @@
             >
               🦄 彩虹獨角獸
             </button>
+            <button type="button" class="opt-btn" data-val="圍著圍巾的暖呼呼小企鵝">
+              🐧 暖呼呼小企鵝
+            </button>
+            <button type="button" class="opt-btn" data-val="尾巴會發亮的小狐狸">
+              🦊 燈籠小狐狸
+            </button>
+            <button type="button" class="opt-btn" data-val="背上閃著星光的小海龜">
+              🐢 星星小海龜
+            </button>
+            <button type="button" class="opt-btn" data-val="害羞的小龍寶寶">
+              🐉 害羞小龍
+            </button>
+            <button type="button" class="opt-btn" data-val="喜歡收集美夢的小兔子">
+              🐰 收集美夢的小兔
+            </button>
+            <button type="button" class="opt-btn" data-val="愛打瞌睡的小貓頭鷹">
+              🦉 睡眼小貓頭鷹
+            </button>
+            <button type="button" class="opt-btn" data-val="會飛的小鯨魚">
+              🐳 飛天小鯨魚
+            </button>
+            <button type="button" class="opt-btn" data-val="友善的玩具機器人">
+              🤖 玩具機器人
+            </button>
           </div>
 
           <div class="section-title">3. 今天發生什麼神奇的事？</div>
@@ -417,6 +497,30 @@
               data-val="尋找藏在樹洞裡的晚安音樂盒"
             >
               🎵 晚安音樂盒
+            </button>
+            <button type="button" class="opt-btn" data-val="用會發光的肥皂水吹出大泡泡">
+              🫧 吹出魔法泡泡
+            </button>
+            <button type="button" class="opt-btn" data-val="把散落的星星拼圖拼成完整月亮">
+              🧩 拼出晚安拼圖
+            </button>
+            <button type="button" class="opt-btn" data-val="替所有小動物與玩偶鋪好軟綿綿棉被">
+              🧸 幫玩偶蓋棉被
+            </button>
+            <button type="button" class="opt-btn" data-val="幫落下的小星星再次發光">
+              🌟 點亮小星星
+            </button>
+            <button type="button" class="opt-btn" data-val="送出一份驚喜生日禮物">
+              🎁 驚喜生日禮物
+            </button>
+            <button type="button" class="opt-btn" data-val="種出一朵神奇的月亮花">
+              🌱 種出月亮花
+            </button>
+            <button type="button" class="opt-btn" data-val="尋找一首遺失的搖籃曲">
+              🎶 尋找搖籃曲
+            </button>
+            <button type="button" class="opt-btn" data-val="幫一條圍巾找到主人">
+              🧣 歸還小圍巾
             </button>
           </div>
 
@@ -799,6 +903,78 @@
 
       const currentCharacters = bindCharacterInputs();
 
+      async function prepareCharacterPhoto(file) {
+        if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) {
+          throw new Error("請選擇不超過 10 MB 的圖片");
+        }
+        const url = URL.createObjectURL(file);
+        try {
+          const image = new Image();
+          await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error("無法讀取圖片，請換一張照片"));
+            image.src = url;
+          });
+          const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("瀏覽器無法處理圖片");
+          context.fillStyle = "white";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const result = canvas.toDataURL("image/jpeg", 0.85);
+          const encoded = result.slice("data:image/jpeg;base64,".length);
+          const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+          if (encoded.length / 4 * 3 - padding > 2 * 1024 * 1024) {
+            throw new Error("照片處理後仍然太大，請換一張照片");
+          }
+          return result;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      document.querySelectorAll("[data-photo-character]").forEach((group) => {
+        const inputs = group.querySelectorAll('input[type="file"]');
+        const status = group.querySelector(".photo-status");
+        const hairInput = document.getElementById(`${group.dataset.photoCharacter}Hair`);
+        inputs.forEach((input) => {
+          input.addEventListener("change", async () => {
+            const file = input.files[0];
+            if (!file) return;
+            const originalValue = hairInput.value;
+            inputs.forEach((item) => { item.disabled = true; });
+            status.textContent = "正在分析照片...";
+            try {
+              const image = await prepareCharacterPhoto(file);
+              const response = await fetch(`${API_URL}/describe-character`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ image }),
+              });
+              const data = await response.json();
+              if (!response.ok || data.error) throw new Error(data.error || "照片分析失敗");
+              if (typeof data.hairAndOutfit !== "string" || !data.hairAndOutfit.trim()) {
+                throw new Error("照片分析未產生角色描述");
+              }
+              if (hairInput.value !== originalValue) {
+                throw new Error("髮型/服裝已修改，未覆蓋您的內容；請重新選擇照片");
+              }
+              hairInput.value = data.hairAndOutfit.trim();
+              hairInput.dispatchEvent(new Event("input", { bubbles: true }));
+              status.textContent = "已填入髮型/服裝描述，您可以再修改。";
+            } catch (err) {
+              status.textContent = `照片分析失敗：${err.message}`;
+            } finally {
+              input.value = "";
+              inputs.forEach((item) => { item.disabled = false; });
+            }
+          });
+        });
+      });
+
       // ==================== 3. 選項與隨機抽籤池 ====================
       const state = {
         place: "會發光的糖果森林",
@@ -807,65 +983,6 @@
         story: null,
         pageIndex: 0,
       };
-
-      const extraPlaces = [
-        { label: "🍭 糖果森林", val: "會發光的糖果森林" },
-        { label: "🐠 海底城堡", val: "泡泡海底水晶城堡" },
-        { label: "☁️ 雲朵樂園", val: "軟綿綿的雲朵遊樂園" },
-        { label: "🌙 月亮餅乾屋", val: "用星星餅乾蓋成的月亮小屋" },
-        { label: "🌈 彩虹溜滑梯", val: "通往天空盡頭的彩虹溜滑梯" },
-        { label: "🧸 布偶樹屋", val: "藏在巨樹頂端的毛茸茸樹屋" },
-      ];
-
-      const extraCompanions = [
-        { label: "🐱 飛天小橘貓", val: "長著小翅膀的橘貓" },
-        { label: "🦕 草莓小恐龍", val: "愛吃草莓的害羞小恐龍" },
-        { label: "🦄 彩虹獨角獸", val: "會變出彩虹的迷你獨角獸" },
-        { label: "🐧 暖呼呼小企鵝", val: "圍著圍巾的暖呼呼小企鵝" },
-        { label: "🦊 燈籠小狐狸", val: "尾巴會發亮的小狐狸" },
-        { label: "🐢 星星小海龜", val: "背上閃著星光的小海龜" },
-      ];
-
-      const extraEvents = [
-        { label: "⭐ 找回小星星", val: "幫迷路的小星星找回家的路" },
-        { label: "🫖 睡衣茶話會", val: "舉辦一場森林動物睡衣茶話會" },
-        { label: "🎵 晚安音樂盒", val: "尋找藏在樹洞裡的晚安音樂盒" },
-        { label: "🫧 吹出魔法泡泡", val: "用會發光的肥皂水吹出大泡泡" },
-        { label: "🧩 拼出晚安拼圖", val: "把散落的星星拼圖拼成完整月亮" },
-        { label: "🧸 幫玩偶蓋棉被", val: "替所有小動物與玩偶鋪好軟綿綿棉被" },
-      ];
-
-      function sampleItems(pool, count = 3) {
-        const copy = [...pool];
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy.slice(0, Math.min(count, copy.length));
-      }
-
-      function renderRandomGroup(groupName, pool, count = 3) {
-        const group = document.querySelector(
-          `.options[data-group="${groupName}"]`,
-        );
-        if (!group) return;
-        const pickedList = sampleItems(pool, count);
-        group.innerHTML = "";
-
-        pickedList.forEach((item) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "opt-btn";
-          btn.dataset.val = item.val;
-          btn.textContent = item.label;
-          group.appendChild(btn);
-        });
-
-        const buttons = Array.from(group.querySelectorAll(".opt-btn"));
-        const activeBtn = buttons[Math.floor(Math.random() * buttons.length)];
-        activeBtn.classList.add("active");
-        state[groupName] = activeBtn.dataset.val;
-      }
 
       document.querySelectorAll(".options").forEach((group) => {
         group.addEventListener("click", (e) => {
@@ -880,9 +997,10 @@
       });
 
       document.getElementById("randomBtn").addEventListener("click", () => {
-        renderRandomGroup("place", extraPlaces, 3);
-        renderRandomGroup("companion", extraCompanions, 3);
-        renderRandomGroup("event", extraEvents, 3);
+        document.querySelectorAll(".options").forEach((group) => {
+          const buttons = group.querySelectorAll(".opt-btn");
+          buttons[Math.floor(Math.random() * buttons.length)].click();
+        });
       });
 
       // ==================== 4. 生成繪本並自動存書櫃 ====================
@@ -972,7 +1090,7 @@
         if (!page) return;
 
         stopSpeech(false);
-        let fullText = `${page.soundEffect ? page.soundEffect + "。" : ""}${page.text}`;
+        let fullText = `${page.text}`;
         if (
           state.pageIndex === state.story.pages.length - 1 &&
           state.story.bedtimeQuestion

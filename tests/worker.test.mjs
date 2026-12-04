@@ -137,3 +137,68 @@ test("rejects unsupported genders without calling Gemini", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+const photoRequest = (image) =>
+  new Request("https://example.com/describe-character", {
+    method: "POST",
+    body: JSON.stringify({ image }),
+  });
+
+test("describes a photo using Gemini without generating story images", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (_url, options) => {
+    calls.push(JSON.parse(options.body));
+    if (calls.length === 1) return new Response("limited", { status: 429 });
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ hairAndOutfit: "短髮、藍色上衣" }) }] } }],
+    }));
+  };
+  try {
+    const response = await worker.fetch(photoRequest("data:image/jpeg;base64,YWJj"), {
+      ...env,
+      AI: { run: () => { throw new Error("unexpected image generation"); } },
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { hairAndOutfit: "短髮、藍色上衣" });
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].contents[0].parts[1], {
+      inlineData: { mimeType: "image/jpeg", data: "YWJj" },
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rejects invalid and oversized photos before calling Gemini", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = () => { throw new Error("unexpected Gemini call"); };
+  try {
+    for (const image of [
+      "",
+      "data:image/png;base64,YWJj",
+      "data:image/jpeg;base64,invalid!",
+      `data:image/jpeg;base64,${"Y".repeat(2_796_204)}`,
+    ]) {
+      const response = await worker.fetch(photoRequest(image), env);
+      assert.equal(response.status, 400);
+      assert.match((await response.json()).error, /JPEG/);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("reports when Gemini cannot describe a person", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: '{"hairAndOutfit":""}' }] } }],
+  }));
+  try {
+    const response = await worker.fetch(photoRequest("data:image/jpeg;base64,YWJj"), env);
+    assert.equal(response.status, 500);
+    assert.match((await response.json()).error, /沒有清楚可辨識的人物/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
