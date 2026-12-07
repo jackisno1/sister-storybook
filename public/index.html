@@ -2,7 +2,7 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
-    <meta name="app-version" content="1.0.0" />
+    <meta name="app-version" content="1.1.2" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
@@ -28,7 +28,7 @@
         display: flex;
         justify-content: center;
         min-height: 100vh;
-        padding: 16px;
+        padding: 12px;
       }
       .app {
         width: 100%;
@@ -49,9 +49,17 @@
       .card {
         background: var(--card);
         border-radius: 24px;
-        padding: 20px;
+        padding: 12px;
         box-shadow: 0 8px 24px rgba(89, 74, 78, 0.08);
         margin-bottom: 16px;
+      }
+      @media (min-width: 640px) {
+        body {
+          padding: 16px;
+        }
+        .card {
+          padding: 20px;
+        }
       }
       .section-title {
         font-weight: bold;
@@ -103,6 +111,16 @@
         padding: 12px;
         margin-bottom: 12px;
       }
+      .daily-box {
+        background: #f0f8ff;
+        border-radius: 16px;
+        padding: 12px;
+        margin-bottom: 12px;
+        line-height: 1.6;
+      }
+      .daily-box p {
+        margin: 6px 0;
+      }
       .char-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -134,6 +152,53 @@
       /* 閱讀器樣式 */
       .reader {
         display: none;
+      }
+      .page-stage {
+        perspective: 1200px;
+      }
+      .page-card {
+        backface-visibility: hidden;
+      }
+      .page-card.turn-next-out {
+        animation: page-next-out 220ms ease-in forwards;
+      }
+      .page-card.turn-prev-out {
+        animation: page-prev-out 220ms ease-in forwards;
+      }
+      .page-card.turn-next-in {
+        animation: page-next-in 250ms ease-out both;
+      }
+      .page-card.turn-prev-in {
+        animation: page-prev-in 250ms ease-out both;
+      }
+      @keyframes page-next-out {
+        to { transform: translateX(-28px) rotateY(-10deg) scale(0.98); opacity: 0; }
+      }
+      @keyframes page-prev-out {
+        to { transform: translateX(28px) rotateY(10deg) scale(0.98); opacity: 0; }
+      }
+      @keyframes page-next-in {
+        from { transform: translateX(28px) rotateY(6deg); opacity: 0; }
+        to { transform: translateX(0) rotateY(0); opacity: 1; }
+      }
+      @keyframes page-prev-in {
+        from { transform: translateX(-28px) rotateY(-6deg); opacity: 0; }
+        to { transform: translateX(0) rotateY(0); opacity: 1; }
+      }
+      @keyframes page-fade-out {
+        to { opacity: 0; }
+      }
+      @keyframes page-fade-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .page-card.turn-next-out, .page-card.turn-prev-out {
+          animation-name: page-fade-out;
+        }
+        .page-card.turn-next-in, .page-card.turn-prev-in {
+          animation-name: page-fade-in;
+        }
       }
       .story-img {
         width: 100%;
@@ -206,7 +271,21 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 8px;
         margin-bottom: 10px;
+      }
+      .bookshelf-header strong {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .bookshelf-header .mini-btn {
+        flex-shrink: 0;
+      }
+      .cloud-status {
+        margin-bottom: 10px;
+        overflow-wrap: anywhere;
+        font-size: 0.85rem;
+        color: #888;
       }
       .book-list {
         display: flex;
@@ -215,20 +294,31 @@
       }
       .book-item {
         display: flex;
-        align-items: center;
-        gap: 12px;
+        flex-direction: column;
         padding: 10px;
         border-radius: 16px;
         background: #fffdfb;
         border: 1.5px solid #f3e8ee;
       }
+      .book-details {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
       .book-thumb {
-        width: 60px;
-        height: 60px;
+        width: 64px;
+        height: 64px;
         border-radius: 12px;
         object-fit: cover;
         background: #f7ede2;
         flex-shrink: 0;
+      }
+      .book-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
       }
       .book-info {
         flex: 1;
@@ -247,11 +337,29 @@
         font-size: 0.82rem;
         color: #888;
         margin-top: 4px;
+        overflow-wrap: anywhere;
+      }
+      .book-summary {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        color: #666;
+        font-size: 0.875rem;
+        margin-top: 4px;
       }
       .book-actions {
         display: flex;
-        gap: 6px;
-        flex-shrink: 0;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #f3e8ee;
+      }
+      .book-actions .mini-btn {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
       }
       .mini-btn {
         border: none;
@@ -272,10 +380,17 @@
   <body>
     <div class="app">
       <h1>🌙 姊妹的睡前魔法繪本</h1>
-      <div class="app-version" aria-label="應用程式版本">版本 1.0.1</div>
+      <div class="app-version" aria-label="應用程式版本">版本 1.1.2</div>
 
       <!-- 選單與書櫃畫面 -->
       <div id="setupView">
+        <div class="card">
+          <strong>👤 Google 帳號（可選）</strong>
+          <div id="authStatus" role="status" aria-live="polite">正在確認登入狀態...</div>
+          <div id="googleSignIn"></div>
+          <button id="authRetry" type="button" class="mini-btn" hidden>重試登入服務</button>
+          <button id="logoutBtn" type="button" class="mini-btn" hidden>登出</button>
+        </div>
         <div class="card">
           <details class="char-box">
             <summary style="font-weight: bold; cursor: pointer; color: #594a4e">
@@ -384,6 +499,18 @@
               </div>
             </div>
           </details>
+
+          <div class="daily-box">
+            <label><input id="useDaily" type="checkbox" /> 🌟 使用今日歷史人物陪伴冒險</label>
+            <div id="dailyStatus" role="status" aria-live="polite">勾選後載入今日的歷史人物、冒險與場景。</div>
+            <div id="dailyDetails" hidden>
+              <p><strong>今日人物：</strong><span id="dailyCompanion"></span></p>
+              <p><strong>歷史上的今天：</strong><span id="dailyFact"></span>（<a id="dailySource" target="_blank" rel="noopener noreferrer">資料來源</a>）</p>
+              <p class="photo-note">人物介紹由 AI 根據維基百科簡介改寫，建議大人參閱來源；冒險與場景則是想像的故事。</p>
+              <p><strong>想像中的冒險：</strong><span id="dailyAdventure"></span></p>
+              <p><strong>場景：</strong><span id="dailyScene"></span></p>
+            </div>
+          </div>
 
           <div class="section-title">1. 今晚要去哪裡冒險？</div>
           <div class="options" data-group="place">
@@ -546,7 +673,7 @@
         <div class="card">
           <div class="bookshelf-header">
             <strong style="font-size: 1.1rem; color: var(--accent)"
-              >📚 我的魔法書櫃（已存故事）</strong
+              >📚 本機書櫃（舊故事與未登入故事）</strong
             >
             <span id="shelfCount" style="font-size: 0.85rem; color: #888"
               >0 本</span
@@ -557,6 +684,14 @@
               還沒有收藏的故事喔，快按上方按鈕變出第一本吧！
             </div>
           </div>
+        </div>
+        <div id="cloudShelf" class="card" hidden>
+          <div class="bookshelf-header">
+            <strong style="font-size: 1.1rem; color: var(--accent)">☁️ 我的雲端文字書櫃</strong>
+            <button id="cloudRefresh" type="button" class="mini-btn">重新整理</button>
+          </div>
+          <div id="cloudStatus" class="cloud-status" role="status" aria-live="polite"></div>
+          <div id="cloudBookList" class="book-list"></div>
         </div>
       </div>
 
@@ -576,41 +711,45 @@
             style="color: #888; font-size: 0.9rem"
           ></span>
         </div>
-        <img id="pageImg" class="story-img" alt="繪本插圖" />
+        <div id="pageStage" class="page-stage">
+          <div id="pageCard" class="page-card">
+            <img id="pageImg" class="story-img" alt="繪本插圖" />
 
-        <div
-          style="
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 10px;
-          "
-        >
-          <span id="soundBadge" class="sound-badge"></span>
-          <button id="speakBtn" type="button" class="speak-btn">
-            🔊 念這頁
-          </button>
-          <button
-            id="autoPlayBtn"
-            type="button"
-            class="speak-btn"
-            style="background: #fef3c7; color: #92400e"
-          >
-            ▶️ 整本連播
-          </button>
-          <button
-            id="rateBtn"
-            type="button"
-            class="speak-btn"
-            style="background: #ede9fe; color: #5b21b6"
-          >
-            🐢 慢速 (0.8x)
-          </button>
+            <div
+              style="
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 10px;
+              "
+            >
+              <span id="soundBadge" class="sound-badge"></span>
+              <button id="speakBtn" type="button" class="speak-btn">
+                🔊 念這頁
+              </button>
+              <button
+                id="autoPlayBtn"
+                type="button"
+                class="speak-btn"
+                style="background: #fef3c7; color: #92400e"
+              >
+                ▶️ 整本連播
+              </button>
+              <button
+                id="rateBtn"
+                type="button"
+                class="speak-btn"
+                style="background: #ede9fe; color: #5b21b6"
+              >
+                🐢 慢速 (0.8x)
+              </button>
+            </div>
+
+            <div id="storyText" class="story-text"></div>
+            <div id="bedtimeBox" class="bedtime-box" style="display: none"></div>
+          </div>
         </div>
-
-        <div id="storyText" class="story-text"></div>
-        <div id="bedtimeBox" class="bedtime-box" style="display: none"></div>
 
         <div class="nav-bar">
           <button id="prevBtn" type="button" class="nav-btn">⬅️ 上一頁</button>
@@ -638,9 +777,139 @@
       // 部署後請確認此處為你的 Cloudflare Worker 正式網址
       const API_URL = "https://sister-storybook-api.jackisno1.workers.dev";
 
+      const authStatus = document.getElementById("authStatus");
+      const googleSignIn = document.getElementById("googleSignIn");
+      const authRetry = document.getElementById("authRetry");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const REMEMBERED_ACCOUNT_KEY = "sister_storybook_cloud_account";
+      let currentAccount = null;
+      let googleScript;
+
+      function loadGoogleIdentity() {
+        if (!googleScript) {
+          googleScript = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://accounts.google.com/gsi/client";
+            script.async = true;
+            script.onload = resolve;
+            script.onerror = () => {
+              script.remove();
+              googleScript = null;
+              reject(new Error("無法載入 Google 登入元件"));
+            };
+            document.head.appendChild(script);
+          });
+        }
+        return googleScript;
+      }
+
+      function showAccount(user) {
+        currentAccount = user;
+        try {
+          localStorage.setItem(REMEMBERED_ACCOUNT_KEY, JSON.stringify({
+            sub: user.sub, name: user.name, email: user.email, remainingQuota: user.remainingQuota,
+          }));
+        } catch (error) {
+          console.warn("無法記住離線帳號:", error);
+        }
+        googleSignIn.hidden = true;
+        authRetry.hidden = true;
+        logoutBtn.hidden = false;
+        authStatus.textContent = `已登入：${user.name || user.email}。試用額度：${user.remainingQuota} 篇（目前不扣除）。`;
+      }
+
+      async function signInWithGoogle({ credential }) {
+        try {
+          const response = await fetch("/api/auth/google", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ credential }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+          showAccount(data.user);
+          window.location.reload();
+        } catch (error) {
+          authStatus.textContent = `登入失敗：${error.message}`;
+        }
+      }
+
+      async function showGoogleSignIn() {
+        const response = await fetch("/api/auth/config", { cache: "no-store" });
+        const config = await response.json();
+        if (!response.ok) throw new Error(config.error || `HTTP ${response.status}`);
+        if (typeof config.clientId !== "string" || !config.clientId) throw new Error("Google 登入設定無效");
+        await loadGoogleIdentity();
+        if (!window.google?.accounts?.id) throw new Error("Google 登入元件無法使用");
+        google.accounts.id.initialize({ client_id: config.clientId, callback: signInWithGoogle });
+        googleSignIn.replaceChildren();
+        google.accounts.id.renderButton(googleSignIn, { theme: "outline", size: "large" });
+        googleSignIn.hidden = false;
+        logoutBtn.hidden = true;
+        authStatus.textContent = "尚未登入；仍可照常生成故事及使用本機書櫃。";
+      }
+
+      async function refreshAuth() {
+        authRetry.hidden = true;
+        try {
+          const response = await fetch("/api/auth/me", { cache: "no-store" });
+          const data = await response.json();
+          if (response.status === 401 && data.loggedIn === false) {
+            currentAccount = null;
+            localStorage.removeItem(REMEMBERED_ACCOUNT_KEY);
+            document.getElementById("cloudShelf").hidden = true;
+            await showGoogleSignIn();
+          } else if (response.ok && data.loggedIn && data.user) {
+            showAccount(data.user);
+            await renderCloudBookshelf();
+          } else {
+            throw new Error(data.error || `HTTP ${response.status}`);
+          }
+        } catch (error) {
+          let remembered = null;
+          try {
+            remembered = JSON.parse(localStorage.getItem(REMEMBERED_ACCOUNT_KEY));
+          } catch (storageError) {
+            console.warn("無法讀取離線帳號:", storageError);
+          }
+          if (remembered && typeof remembered.sub === "string" && remembered.sub) {
+            currentAccount = remembered;
+            googleSignIn.hidden = true;
+            logoutBtn.hidden = false;
+            authStatus.textContent = `離線快取：${remembered.name || remembered.email}。共用裝置上的其他人也可讀取快取。`;
+            await renderCloudBookshelf(true);
+          } else {
+            authStatus.textContent = `登入服務無法使用：${error.message}。故事生成不受影響。`;
+          }
+          authRetry.hidden = false;
+        }
+      }
+
+      authRetry.addEventListener("click", refreshAuth);
+      logoutBtn.addEventListener("click", async () => {
+        logoutBtn.disabled = true;
+        try {
+          const response = await fetch("/api/auth/logout", { method: "POST" });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+          if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+          currentAccount = null;
+          localStorage.removeItem(REMEMBERED_ACCOUNT_KEY);
+          document.getElementById("cloudShelf").hidden = true;
+          logoutBtn.hidden = true;
+          await showGoogleSignIn();
+        } catch (error) {
+          authStatus.textContent = `登出或載入登入按鈕失敗：${error.message}`;
+          authRetry.hidden = false;
+        } finally {
+          logoutBtn.disabled = false;
+        }
+      });
+      const authReady = refreshAuth();
+
       // ==================== 1. IndexedDB 繪本書櫃模組 ====================
       const DB_NAME = "SisterStorybookDB";
-      const DB_VERSION = 1;
+      const DB_VERSION = 2;
       const STORE_NAME = "books";
 
       function openBookDB() {
@@ -655,6 +924,12 @@
             if (!db.objectStoreNames.contains(STORE_NAME)) {
               const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
               store.createIndex("createdAt", "createdAt", { unique: false });
+            }
+            for (const name of ["stories_cache", "story_images"]) {
+              if (!db.objectStoreNames.contains(name)) {
+                const store = db.createObjectStore(name, { keyPath: ["owner", "id"] });
+                store.createIndex("owner", "owner", { unique: false });
+              }
             }
           };
           request.onsuccess = () => resolve(request.result);
@@ -740,16 +1015,23 @@
             const row = document.createElement("div");
             row.className = "book-item";
             row.innerHTML = `
-            <img class="book-thumb" src="${cover}" alt="封面" />
-            <div class="book-info">
-              <div class="book-title">${title}</div>
-              <div class="book-meta">${formatBookDate(item.createdAt)}${placeText}</div>
+            <div class="book-details">
+              <img class="book-thumb" alt="封面" />
+              <div class="book-info">
+                <div class="book-title"></div>
+                <div class="book-meta"></div>
+                <div class="book-summary"></div>
+              </div>
             </div>
             <div class="book-actions">
               <button type="button" class="mini-btn" style="background:#FFE5EC; color:#D6336C;">閱讀</button>
               <button type="button" class="mini-btn" style="background:#F3E8EE; color:#666;">刪除</button>
             </div>
           `;
+            row.querySelector(".book-thumb").src = cover;
+            row.querySelector(".book-title").textContent = title;
+            row.querySelector(".book-meta").textContent = `${formatBookDate(item.createdAt)}${placeText}`;
+            row.querySelector(".book-summary").textContent = item.story?.pages?.[0]?.text || "";
 
             const openBook = () => {
               state.story = item.story;
@@ -774,9 +1056,259 @@
             listEl.appendChild(row);
           });
         } catch (err) {
-          listEl.innerHTML = `<div class="empty-shelf">無法載入書櫃（${err.message}）</div>`;
+          const message = document.createElement("div");
+          message.className = "empty-shelf";
+          message.textContent = `無法載入書櫃（${err.message}）`;
+          listEl.replaceChildren(message);
         }
       }
+
+      async function readCloudLocal(storeName, owner, id) {
+        const db = await openBookDB();
+        return new Promise((resolve, reject) => {
+          const store = db.transaction(storeName, "readonly").objectStore(storeName);
+          const request = id ? store.get([owner, id]) : store.index("owner").getAll(owner);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function writeCloudLocal(record, images) {
+        const db = await openBookDB();
+        return new Promise((resolve, reject) => {
+          const stores = images === undefined ? ["stories_cache"] : ["stories_cache", "story_images"];
+          const tx = db.transaction(stores, "readwrite");
+          tx.objectStore("stories_cache").put(record);
+          if (images !== undefined) tx.objectStore("story_images").put({ owner: record.owner, id: record.id, images });
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error("本機儲存已中止"));
+        });
+      }
+
+      async function deleteCloudLocal(owner, id) {
+        const db = await openBookDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(["stories_cache", "story_images"], "readwrite");
+          tx.objectStore("stories_cache").delete([owner, id]);
+          tx.objectStore("story_images").delete([owner, id]);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error("本機刪除已中止"));
+        });
+      }
+
+      async function cloudRequest(owner, path = "", options = {}) {
+        const response = await fetch(`/api/stories${path}`, {
+          ...options,
+          cache: "no-store",
+          headers: { ...options.headers, "X-Story-Owner": owner },
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          const error = new Error(data.error || `HTTP ${response.status}`);
+          error.status = response.status;
+          throw error;
+        }
+        return response.status === 204 ? null : response.json();
+      }
+
+      function cloudTextStory(story, characters, selection) {
+        const fields = ["name", "age", "gender", "hairAndOutfit", "favoriteToy", "toyVisualEn", "appearanceEn"];
+        const pickCharacter = (character) => Object.fromEntries(fields.map((field) => [field, character[field]]));
+        const content = {
+          title: story.title,
+          pages: story.pages.map((page) => ({
+            page: page.page, text: page.text, soundEffect: page.soundEffect || "", imagePrompt: page.imagePrompt || "",
+          })),
+          bedtimeQuestion: story.bedtimeQuestion || "",
+          characters: { older: pickCharacter(characters.older), younger: pickCharacter(characters.younger) },
+          selection: { ...selection, dailyDate: selection.dailyDate || "" },
+        };
+        const contentJson = JSON.stringify(content);
+        if (/data\s*:\s*(?:image\s*\/|application\s*\/\s*octet-stream)/i.test(contentJson) ||
+            /[A-Za-z0-9+/]{200,}={0,2}/.test(contentJson)) {
+          throw new Error("故事文字包含圖片資料，無法上傳");
+        }
+        return {
+          id: crypto.randomUUID(),
+          title: story.title,
+          summary: story.pages[0].text.slice(0, 120),
+          content_json: contentJson,
+          created_at: new Date().toISOString(),
+        };
+      }
+
+      function cloudPayload(record) {
+        return { id: record.id, title: record.title, summary: record.summary,
+          content_json: record.content_json, created_at: record.created_at };
+      }
+
+      async function syncCloudRecord(record) {
+        await cloudRequest(record.owner, "", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cloudPayload(record)),
+        });
+        await writeCloudLocal({ ...record, pending: false });
+      }
+
+      async function saveCloudStory(owner, story, characters, selection) {
+        const record = { ...cloudTextStory(story, characters, selection), owner, pending: true };
+        let unsavedImages = 0;
+        const images = story.pages.map((page) => {
+          if (!page.imageUrl) return null;
+          if (/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(page.imageUrl)) {
+            return page.imageUrl;
+          }
+          unsavedImages++;
+          return null;
+        });
+        await writeCloudLocal(record, images);
+        if (unsavedImages) alert(`${unsavedImages} 張外部備援圖片無法存入本機；重新整理後該頁將以純文字顯示。`);
+        await syncCloudRecord(record);
+      }
+
+      async function openCloudBook(owner, book) {
+        let cached = await readCloudLocal("stories_cache", owner, book.id);
+        if (!cached) {
+          const remote = await cloudRequest(owner, `/${book.id}`);
+          cached = { ...remote, owner, pending: false };
+          await writeCloudLocal(cached);
+        }
+        const content = JSON.parse(cached.content_json);
+        const localImages = await readCloudLocal("story_images", owner, book.id);
+        if (currentAccount?.sub !== owner) throw new Error("登入帳號已變更");
+        state.story = {
+          ...content,
+          pages: content.pages.map((page, index) => ({ ...page, imageUrl: localImages?.images[index] || null })),
+        };
+        state.pageIndex = 0;
+        document.getElementById("setupView").style.display = "none";
+        document.getElementById("readerView").style.display = "block";
+        renderPage();
+      }
+
+      async function renderCloudBookshelf(offlineOnly = false) {
+        const owner = currentAccount?.sub;
+        const shelf = document.getElementById("cloudShelf");
+        const list = document.getElementById("cloudBookList");
+        const status = document.getElementById("cloudStatus");
+        if (!owner) { shelf.hidden = true; return; }
+        shelf.hidden = false;
+        status.textContent = "正在載入雲端書櫃...";
+        try {
+          const cached = await readCloudLocal("stories_cache", owner);
+          let remote = [];
+          let offline = offlineOnly;
+          if (!offlineOnly) {
+            try {
+              const result = await cloudRequest(owner);
+              if (!Array.isArray(result.stories)) throw new Error("雲端書櫃資料格式無效");
+              remote = result.stories;
+            } catch (error) {
+              if ([401, 409].includes(error.status)) {
+                if (currentAccount?.sub === owner) {
+                  currentAccount = null;
+                  localStorage.removeItem(REMEMBERED_ACCOUNT_KEY);
+                  shelf.hidden = true;
+                  authStatus.textContent = "登入狀態已變更，請重新整理頁面登入。";
+                }
+                return;
+              }
+              offline = true;
+              console.warn("無法同步雲端書櫃:", error);
+            }
+          }
+          const byId = new Map(cached.map((record) => [record.id, record]));
+          const remoteIds = new Set(remote.map((book) => book.id));
+          const books = offline ? cached : [...remote, ...cached.filter((book) => book.pending && !remoteIds.has(book.id))];
+          books.sort((a, b) => b.created_at.localeCompare(a.created_at));
+          if (currentAccount?.sub !== owner) return;
+          list.replaceChildren();
+          status.textContent = offline
+            ? "目前顯示本機快取，可能不是最新資料；插圖只保留在原裝置。"
+            : `${books.length} 本；插圖只保留在原裝置。`;
+          if (!books.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty-shelf";
+            empty.textContent = offline ? "本機沒有可用的雲端故事快取。" : "雲端書櫃還沒有故事。";
+            list.appendChild(empty);
+            return;
+          }
+          for (const book of books) {
+            const local = byId.get(book.id);
+            const pictures = await readCloudLocal("story_images", owner, book.id);
+            if (currentAccount?.sub !== owner) return;
+            const row = document.createElement("div");
+            row.className = "book-item";
+            const details = document.createElement("div");
+            details.className = "book-details";
+            const cover = pictures?.images[0];
+            const thumb = document.createElement(cover ? "img" : "div");
+            thumb.className = cover ? "book-thumb" : "book-thumb book-placeholder";
+            if (cover) { thumb.src = cover; thumb.alt = "封面"; } else { thumb.textContent = "📖"; }
+            const info = document.createElement("div");
+            info.className = "book-info";
+            const title = document.createElement("div");
+            title.className = "book-title";
+            title.textContent = book.title;
+            const meta = document.createElement("div");
+            meta.className = "book-meta";
+            meta.textContent = `${formatBookDate(Date.parse(book.created_at))}${local?.pending && !remoteIds.has(book.id) ? "・尚未同步" : ""}`;
+            const summary = document.createElement("div");
+            summary.className = "book-summary";
+            summary.textContent = book.summary || "";
+            info.append(title, meta, summary);
+            const actions = document.createElement("div");
+            actions.className = "book-actions";
+            const open = document.createElement("button");
+            open.type = "button";
+            open.className = "mini-btn";
+            open.textContent = "閱讀";
+            const read = async () => {
+              try { await openCloudBook(owner, book); } catch (error) { alert(`無法開啟故事：${error.message}`); }
+            };
+            info.addEventListener("click", read);
+            open.addEventListener("click", read);
+            actions.appendChild(open);
+            if (local?.pending && !remoteIds.has(book.id)) {
+              const sync = document.createElement("button");
+              sync.type = "button";
+              sync.className = "mini-btn";
+              sync.textContent = "同步";
+              sync.addEventListener("click", async () => {
+                sync.disabled = true;
+                try { await syncCloudRecord(local); await renderCloudBookshelf(); }
+                catch (error) { alert(`同步失敗：${error.message}`); }
+                finally { sync.disabled = false; }
+              });
+              actions.appendChild(sync);
+            }
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "mini-btn";
+            remove.textContent = "刪除";
+            remove.addEventListener("click", async () => {
+              if (!confirm(`確定要刪除《${book.title}》及本機圖片嗎？`)) return;
+              remove.disabled = true;
+              try {
+                await cloudRequest(owner, `/${book.id}`, { method: "DELETE" });
+                await deleteCloudLocal(owner, book.id);
+                await renderCloudBookshelf();
+              } catch (error) { alert(`刪除失敗：${error.message}`); }
+              finally { remove.disabled = false; }
+            });
+            actions.appendChild(remove);
+            details.append(thumb, info);
+            row.append(details, actions);
+            list.appendChild(row);
+          }
+        } catch (error) {
+          if (currentAccount?.sub === owner) status.textContent = `無法載入本機快取：${error.message}`;
+        }
+      }
+
+      document.getElementById("cloudRefresh").addEventListener("click", () => renderCloudBookshelf());
 
       // ==================== 2. 角色卡設定與記憶 ====================
       const CHAR_STORAGE_KEY = "sister_storybook_characters_v2";
@@ -1000,7 +1532,52 @@
         event: "幫迷路的小星星找回家的路",
         story: null,
         pageIndex: 0,
+        turnDirection: null,
+        isTurning: false,
       };
+
+      const useDaily = document.getElementById("useDaily");
+      const dailyStatus = document.getElementById("dailyStatus");
+      const dailyDetails = document.getElementById("dailyDetails");
+
+      async function loadDaily() {
+        dailyStatus.textContent = "正在載入今日歷史冒險...";
+        dailyDetails.hidden = true;
+        const response = await fetch(`${API_URL}/api/daily-companion`, { cache: "no-store" });
+        const daily = await response.json();
+        if (!response.ok) throw new Error(daily.error || `HTTP ${response.status}`);
+        if (!["date", "companion", "adventure", "scene", "historicalFact", "sourceUrl"]
+          .every((key) => typeof daily[key] === "string" && daily[key].trim())) {
+          throw new Error("今日歷史冒險資料格式無效");
+        }
+        document.getElementById("dailyCompanion").textContent = daily.companion;
+        document.getElementById("dailyFact").textContent = daily.historicalFact;
+        document.getElementById("dailyAdventure").textContent = daily.adventure;
+        document.getElementById("dailyScene").textContent = daily.scene;
+        document.getElementById("dailySource").href = daily.sourceUrl;
+        dailyStatus.textContent = `${daily.date}（台北時間），將取代下方的地點、夥伴與事件。`;
+        dailyDetails.hidden = false;
+        return daily;
+      }
+
+      useDaily.addEventListener("change", async () => {
+        if (!useDaily.checked) {
+          dailyDetails.hidden = true;
+          dailyStatus.textContent = "勾選後載入今日的歷史人物、冒險與場景。";
+          return;
+        }
+        useDaily.disabled = true;
+        genBtn.disabled = true;
+        try {
+          await loadDaily();
+        } catch (error) {
+          useDaily.checked = false;
+          dailyStatus.textContent = `載入失敗：${error.message}。請重新勾選再試。`;
+        } finally {
+          useDaily.disabled = false;
+          genBtn.disabled = false;
+        }
+      });
 
       document.querySelectorAll(".options").forEach((group) => {
         group.addEventListener("click", (e) => {
@@ -1026,32 +1603,44 @@
       genBtn.addEventListener("click", async () => {
         genBtn.disabled = true;
         genBtn.textContent = "🎨 魔法精靈正在畫圖寫故事（約 8 秒）...";
+        useDaily.disabled = true;
         try {
+          await authReady;
+          const owner = currentAccount?.sub;
           const payloadChars = buildPayloadCharacters(currentCharacters);
+          const daily = useDaily.checked ? await loadDaily() : null;
+          const selection = daily
+            ? { place: daily.scene, companion: daily.companion, event: daily.adventure }
+            : { place: state.place, companion: state.companion, event: state.event };
           const res = await fetch(API_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              place: state.place,
-              companion: state.companion,
-              event: state.event,
+              ...selection,
               characters: payloadChars,
               sisterName: payloadChars.older.name,
               littleSisterName: payloadChars.younger.name,
             }),
           });
           const data = await res.json();
-          if (data.error) throw new Error(data.error);
+          if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
 
           state.story = data;
           state.pageIndex = 0;
 
-          // 自動存入 IndexedDB 繪本書櫃
-          await saveBookToShelf(data, {
-            place: state.place,
-            companion: state.companion,
-            event: state.event,
-          });
+          if (owner) {
+            try {
+              await saveCloudStory(owner, data, payloadChars, { ...selection, dailyDate: daily?.date || "" });
+            } catch (error) {
+              alert(`故事已產生，但雲端儲存未完成：${error.message}。若已存入本機快取，可在雲端書櫃按「同步」。`);
+            }
+            await renderCloudBookshelf();
+          } else {
+            await saveBookToShelf(data, {
+              ...selection,
+              ...(daily ? { dailyDate: daily.date } : {}),
+            });
+          }
 
           document.getElementById("setupView").style.display = "none";
           document.getElementById("readerView").style.display = "block";
@@ -1060,6 +1649,7 @@
           alert("生成失敗：" + err.message);
         } finally {
           genBtn.disabled = false;
+          useDaily.disabled = false;
           genBtn.textContent = "✨ 變出今晚的繪本！";
         }
       });
@@ -1073,7 +1663,10 @@
         document.getElementById("bookTitle").textContent = story.title;
         document.getElementById("pageIndicator").textContent =
           `${pageIndex + 1} / ${total}`;
-        document.getElementById("pageImg").src = page.imageUrl || "";
+        const pageImg = document.getElementById("pageImg");
+        pageImg.hidden = !page.imageUrl;
+        if (page.imageUrl) pageImg.src = page.imageUrl;
+        else pageImg.removeAttribute("src");
         document.getElementById("soundBadge").textContent =
           page.soundEffect || "✨";
         document.getElementById("storyText").textContent = page.text;
@@ -1081,7 +1674,9 @@
         const bedtimeBox = document.getElementById("bedtimeBox");
         if (pageIndex === total - 1 && story.bedtimeQuestion) {
           bedtimeBox.style.display = "block";
-          bedtimeBox.innerHTML = `<strong>💬 爸爸問一問：</strong><br>${story.bedtimeQuestion}`;
+          const label = document.createElement("strong");
+          label.textContent = "💬 爸爸問一問：";
+          bedtimeBox.replaceChildren(label, document.createElement("br"), document.createTextNode(story.bedtimeQuestion));
         } else {
           bedtimeBox.style.display = "none";
         }
@@ -1092,8 +1687,14 @@
       }
 
       const playState = { autoPlay: false, rate: 0.8, isSpeaking: false };
+      const pageCard = document.getElementById("pageCard");
+      const pageStage = document.getElementById("pageStage");
+      let turnVersion = 0;
+      let speechVersion = 0;
+      let touchStart = null;
 
       function stopSpeech(cancelAuto = true) {
+        speechVersion++;
         if (cancelAuto) {
           playState.autoPlay = false;
           document.getElementById("autoPlayBtn").textContent = "▶️ 整本連播";
@@ -1108,6 +1709,7 @@
         if (!page) return;
 
         stopSpeech(false);
+        const currentSpeech = speechVersion;
         let fullText = `${page.text}`;
         if (
           state.pageIndex === state.story.pages.length - 1 &&
@@ -1119,7 +1721,7 @@
         const utter = new SpeechSynthesisUtterance(fullText);
         utter.lang = "zh-TW";
         utter.rate = playState.rate;
-        utter.pitch = 1.05;
+        utter.pitch = 1.00;
 
         const voices = window.speechSynthesis.getVoices();
         const zhVoice =
@@ -1129,13 +1731,16 @@
         if (zhVoice) utter.voice = zhVoice;
 
         utter.onstart = () => {
+          if (currentSpeech !== speechVersion) return;
           playState.isSpeaking = true;
         };
         utter.onend = () => {
+          if (currentSpeech !== speechVersion) return;
           playState.isSpeaking = false;
           if (typeof onEndedCallback === "function") onEndedCallback();
         };
         utter.onerror = () => {
+          if (currentSpeech !== speechVersion) return;
           playState.isSpeaking = false;
           playState.autoPlay = false;
           document.getElementById("autoPlayBtn").textContent = "▶️ 整本連播";
@@ -1144,14 +1749,67 @@
         window.speechSynthesis.speak(utter);
       }
 
+      function cancelPageTurn() {
+        turnVersion++;
+        state.isTurning = false;
+        state.turnDirection = null;
+        touchStart = null;
+        pageCard.classList.remove("turn-next-out", "turn-prev-out", "turn-next-in", "turn-prev-in");
+      }
+
+      function playPageAnimation(className, duration) {
+        return new Promise((resolve) => {
+          const finish = () => {
+            clearTimeout(timeout);
+            pageCard.removeEventListener("animationend", onEnd);
+            resolve();
+          };
+          const onEnd = (event) => {
+            if (event.target === pageCard) finish();
+          };
+          const timeout = setTimeout(finish, duration + 100);
+          pageCard.addEventListener("animationend", onEnd);
+          pageCard.classList.add(className);
+        });
+      }
+
+      async function goToPage(targetIndex, direction) {
+        if (!state.story || state.isTurning || !Number.isInteger(targetIndex) ||
+            targetIndex < 0 || targetIndex >= state.story.pages.length ||
+            targetIndex === state.pageIndex || !["next", "prev"].includes(direction)) return;
+
+        state.isTurning = true;
+        state.turnDirection = direction;
+        const turn = ++turnVersion;
+        const wasAutoPlaying = playState.autoPlay;
+        stopSpeech(false);
+        const speechAtTurn = speechVersion;
+        await playPageAnimation(`turn-${state.turnDirection}-out`, 220);
+        if (turn !== turnVersion) return;
+
+        state.pageIndex = targetIndex;
+        renderPage();
+        pageStage.scrollTop = 0;
+        document.getElementById("readerView").scrollTop = 0;
+        window.scrollTo(0, 0);
+        pageCard.classList.remove(`turn-${state.turnDirection}-out`);
+        await playPageAnimation(`turn-${state.turnDirection}-in`, 250);
+        if (turn !== turnVersion) return;
+
+        pageCard.classList.remove(`turn-${state.turnDirection}-in`);
+        state.isTurning = false;
+        state.turnDirection = null;
+        if (playState.autoPlay) {
+          speakCurrentPage(handleAutoAdvance);
+        } else if (!wasAutoPlaying && direction === "next" && speechAtTurn === speechVersion) {
+          speakCurrentPage(null);
+        }
+      }
+
       function handleAutoAdvance() {
         if (!playState.autoPlay || !state.story) return;
         if (state.pageIndex < state.story.pages.length - 1) {
-          state.pageIndex++;
-          renderPage();
-          setTimeout(() => {
-            if (playState.autoPlay) speakCurrentPage(handleAutoAdvance);
-          }, 600);
+          goToPage(state.pageIndex + 1, "next");
         } else {
           playState.autoPlay = false;
           document.getElementById("autoPlayBtn").textContent = "▶️ 整本連播";
@@ -1159,6 +1817,7 @@
       }
 
       document.getElementById("speakBtn").addEventListener("click", () => {
+        if (state.isTurning) return;
         if (playState.isSpeaking && !playState.autoPlay) {
           stopSpeech(true);
           return;
@@ -1175,7 +1834,7 @@
         }
         playState.autoPlay = true;
         document.getElementById("autoPlayBtn").textContent = "⏹️ 停止連播";
-        speakCurrentPage(handleAutoAdvance);
+        if (!state.isTurning) speakCurrentPage(handleAutoAdvance);
       });
 
       document.getElementById("rateBtn").addEventListener("click", () => {
@@ -1188,30 +1847,43 @@
       });
 
       document.getElementById("prevBtn").addEventListener("click", () => {
-        stopSpeech(true);
-        if (state.pageIndex > 0) {
-          state.pageIndex--;
-          renderPage();
-        }
+        goToPage(state.pageIndex - 1, "prev");
       });
       document.getElementById("nextBtn").addEventListener("click", () => {
-        if (!state.story) return;
-
+        if (!state.story || state.isTurning) return;
         if (state.pageIndex < state.story.pages.length - 1) {
-          state.pageIndex++;
-          renderPage();
-
-          // 只有在非「整本連播」模式下，翻到下一頁才自動開始朗讀該頁
-          if (!playState.autoPlay) {
-            speakCurrentPage(null);
-          }
+          goToPage(state.pageIndex + 1, "next");
         } else {
-          // 已經到最後一頁（🌟 看完囉！）時停止朗讀
           stopSpeech(true);
         }
       });
+      pageStage.addEventListener("touchstart", (event) => {
+        if (event.touches.length !== 1) {
+          touchStart = null;
+          return;
+        }
+        const touch = event.touches[0];
+        touchStart = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
+      }, { passive: true });
+      pageStage.addEventListener("touchend", (event) => {
+        if (!touchStart || event.touches.length) {
+          touchStart = null;
+          return;
+        }
+        const touch = Array.from(event.changedTouches).find((item) => item.identifier === touchStart.id);
+        if (touch) {
+          const deltaX = touch.clientX - touchStart.x;
+          const deltaY = touch.clientY - touchStart.y;
+          if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+            goToPage(state.pageIndex + (deltaX < 0 ? 1 : -1), deltaX < 0 ? "next" : "prev");
+          }
+        }
+        touchStart = null;
+      }, { passive: true });
+      pageStage.addEventListener("touchcancel", () => { touchStart = null; }, { passive: true });
       document.getElementById("backBtn").addEventListener("click", () => {
         stopSpeech(true);
+        cancelPageTurn();
         document.getElementById("readerView").style.display = "none";
         document.getElementById("setupView").style.display = "block";
       });

@@ -2,12 +2,16 @@
   "name": "sister-storybook",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "python3 scripts/serve.py",
     "deploy": "wrangler deploy",
-    "pages-deploy": "wrangler pages deploy public --project-name sister-storybook"
+    "pages-deploy": "cd pages && wrangler pages deploy"
   },
   "devDependencies": {
     "wrangler": "^4.56.0"
+  },
+  "dependencies": {
+    "jose": "^6.3.0"
   }
 }

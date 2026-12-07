@@ -1,11 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-
-const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
-const { default: worker } = await import(
-  `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-);
+import worker, { DailyCompanion } from "../worker.js";
 
 const story = {
   title: "Test story",
@@ -116,6 +111,32 @@ test("maps selected genders and ages into the story and image prompts", async ()
     }), env);
     assert.match(prompts[1], /3-year-old Taiwanese toddler boy/);
     assert.match(prompts[1], /6-year-old Taiwanese girl/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("includes a historical adventure without changing character visual mapping", async () => {
+  const originalFetch = globalThis.fetch;
+  let prompt;
+  globalThis.fetch = async (_url, options) => {
+    prompt = JSON.parse(options.body).contents[0].parts[0].text;
+    return success();
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.com", {
+      method: "POST",
+      body: JSON.stringify({
+        place: "星空花園", companion: "愛達", event: "一起觀星",
+        characters: { older: { gender: "男生", hairAndOutfit: "短髮" }, younger: { gender: "女生" } },
+      }),
+    }), env);
+    assert.equal(response.status, 200);
+    assert.match(prompt, /場景：星空花園/);
+    assert.match(prompt, /夥伴：愛達/);
+    assert.match(prompt, /事件：一起觀星/);
+    assert.match(prompt, /6-year-old Taiwanese boy \(短髮\)/);
+    assert.match(prompt, /3-year-old Taiwanese toddler girl/);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -235,5 +256,221 @@ test("reports when Gemini cannot describe a person", async () => {
     assert.match((await response.json()).error, /沒有清楚可辨識的人物/);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+function dailyFixture(initialKV = {}) {
+  const kv = new Map(Object.entries(initialKV).map(([key, value]) => [key, JSON.stringify(value)]));
+  const storage = new Map();
+  const writes = [];
+  const dailyEnv = {
+    ...env,
+    STORYBOOK_KV: {
+      async get(key) { return kv.has(key) ? JSON.parse(kv.get(key)) : null; },
+      async put(key, value) { writes.push(key); kv.set(key, value); },
+    },
+  };
+  const object = new DailyCompanion({
+    storage: {
+      async get(key) { return structuredClone(storage.get(key)); },
+      async put(key, value) {
+        const entries = typeof key === "string" ? [[key, value]] : Object.entries(key);
+        for (const [k, v] of entries) storage.set(k, structuredClone(v));
+      },
+      async delete(key) { storage.delete(key); },
+    },
+  }, dailyEnv);
+  dailyEnv.DAILY_COMPANION = {
+    idFromName: (name) => name,
+    get: () => ({ fetch: (request) => object.fetch(request) }),
+  };
+  return { object, dailyEnv, kv, storage, writes };
+}
+
+function setDate(iso) {
+  const RealDate = globalThis.Date;
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [iso])); }
+  };
+  return () => { globalThis.Date = RealDate; };
+}
+
+function mockDailyFetch() {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push(String(url));
+    if (String(url).startsWith("https://api.wikimedia.org/")) {
+      return Response.json({ births: [
+        biographyEntry("愛達", 1815),
+        biographyEntry("小明", 1900),
+      ] });
+    }
+    const prompt = JSON.parse(options.body).contents[0].parts[0].text;
+    const choices = JSON.parse(prompt.slice(prompt.lastIndexOf("\n") + 1));
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+      suitable: true, companion: choices[0].name, adventure: "一起看星星", scene: "星空花園",
+      contribution: "她寫下計算的方法，幫助人們了解電腦。", trait: "她善於思考。",
+      contributionEvidence: "寫下計算的方法", traitEvidence: "喜歡思考問題",
+    }) }] } }] });
+  };
+  return { calls, restore: () => { globalThis.fetch = originalFetch; } };
+}
+
+function biographyEntry(name, year) {
+  return {
+    year, text: `${name}，數學家`,
+    pages: [{
+      title: name,
+      extract: `${name}是一位數學家，寫下計算的方法，也喜歡思考問題。${"她的工作影響了許多人。".repeat(4)}`,
+      content_urls: { desktop: { page: `https://zh.wikipedia.org/wiki/${name}` } },
+    }],
+  };
+}
+
+const dailyRequest = () => new Request("https://example.com/api/daily-companion");
+
+test("serializes concurrent daily requests, persists KV and uses Taipei date", async () => {
+  const restoreDate = setDate("2026-12-06T16:00:00Z");
+  const mocked = mockDailyFetch();
+  const { dailyEnv, kv, writes } = dailyFixture();
+  try {
+    const responses = await Promise.all(Array.from({ length: 8 }, () => worker.fetch(dailyRequest(), dailyEnv)));
+    const results = await Promise.all(responses.map((response) => response.json()));
+    assert.ok(responses.every((response) => response.status === 200));
+    assert.ok(results.every((result) => JSON.stringify(result) === JSON.stringify(results[0])));
+    assert.equal(results[0].date, "2026-12-07");
+    assert.equal(results[0].monthDay, "12-07");
+    assert.equal(results[0].historicalFact.includes(results[0].companion), true);
+    assert.match(results[0].historicalFact, /寫下計算的方法/);
+    assert.match(results[0].historicalFact, /善於思考/);
+    assert.equal(results[0].sourceUrl, `https://zh.wikipedia.org/wiki/${results[0].companion}`);
+    assert.deepEqual(JSON.parse(kv.get("daily:2026-12-07")), results[0]);
+    assert.deepEqual(JSON.parse(kv.get("recent:companions")), [results[0].companion]);
+    assert.deepEqual(writes, ["daily:2026-12-07", "recent:companions"]);
+    assert.equal(mocked.calls.length, 2);
+    assert.equal(responses[0].headers.get("access-control-allow-origin"), "*");
+    assert.equal(responses[0].headers.get("cache-control"), "no-store");
+  } finally {
+    mocked.restore();
+    restoreDate();
+  }
+});
+
+test("loads existing KV settings without generating or changing history", async () => {
+  const restoreDate = setDate("2026-12-07T04:00:00Z");
+  const saved = { date: "2026-12-07", monthDay: "12-07", companion: "人物", adventure: "冒險",
+    scene: "場景", historicalFact: "史實", sourceUrl: "https://zh.wikipedia.org/" };
+  const { dailyEnv, writes } = dailyFixture({ "daily:2026-12-07": saved });
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.deepEqual(await response.json(), saved);
+    assert.deepEqual(writes, []);
+  } finally {
+    restoreDate();
+  }
+});
+
+test("excludes recent companions and retains the latest fourteen", async () => {
+  const restoreDate = setDate("2026-12-07T04:00:00Z");
+  const mocked = mockDailyFetch();
+  const recent = [...Array.from({ length: 13 }, (_, i) => `人物${i}`), "愛達"];
+  const { dailyEnv, kv } = dailyFixture({ "recent:companions": recent });
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal((await response.json()).companion, "小明");
+    assert.deepEqual(JSON.parse(kv.get("recent:companions")), [...recent.slice(1), "小明"]);
+  } finally {
+    mocked.restore();
+    restoreDate();
+  }
+});
+
+test("retries incomplete KV writes without regenerating even after the date changes", async () => {
+  let restoreDate = setDate("2026-12-06T15:59:00Z");
+  const mocked = mockDailyFetch();
+  const { dailyEnv, kv } = dailyFixture();
+  const put = dailyEnv.STORYBOOK_KV.put;
+  let fail = true;
+  dailyEnv.STORYBOOK_KV.put = async (key, value) => {
+    if (key === "recent:companions" && fail) {
+      fail = false;
+      throw new Error("KV unavailable");
+    }
+    return put(key, value);
+  };
+  try {
+    assert.equal((await worker.fetch(dailyRequest(), dailyEnv)).status, 500);
+    restoreDate();
+    restoreDate = setDate("2026-12-06T16:01:00Z");
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).date, "2026-12-07");
+    assert.ok(kv.has("daily:2026-12-06"));
+    assert.equal(JSON.parse(kv.get("recent:companions")).length, 2);
+    assert.equal(mocked.calls.length, 4);
+  } finally {
+    mocked.restore();
+    restoreDate();
+  }
+});
+
+test("rejects malformed or repeated generated historical figures", async () => {
+  const restoreDate = setDate("2026-12-07T04:00:00Z");
+  const originalFetch = globalThis.fetch;
+  const { dailyEnv, kv } = dailyFixture();
+  globalThis.fetch = async (url) => String(url).includes("wikimedia.org")
+    ? Response.json({ births: [biographyEntry("小明", 1900)] })
+    : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+      suitable: true, companion: "虛構人物", adventure: "冒險", scene: "場景",
+      contribution: "貢獻", trait: "特質", contributionEvidence: "寫下計算的方法", traitEvidence: "喜歡思考問題",
+    }) }] } }] });
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal(response.status, 500);
+    assert.match((await response.json()).error, /設定無效/);
+    assert.equal(kv.size, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreDate();
+  }
+});
+
+test("does not save a contribution or trait without evidence from the selected biography", async () => {
+  const restoreDate = setDate("2026-12-07T04:00:00Z");
+  const originalFetch = globalThis.fetch;
+  const { dailyEnv, kv } = dailyFixture();
+  globalThis.fetch = async (url) => String(url).includes("wikimedia.org")
+    ? Response.json({ births: [biographyEntry("小明", 1900)] })
+    : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+      suitable: true, companion: "小明", adventure: "冒險", scene: "場景",
+      contribution: "發明火箭", trait: "勇敢", contributionEvidence: "發明火箭", traitEvidence: "喜歡思考問題",
+    }) }] } }] });
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal(response.status, 500);
+    assert.match((await response.json()).error, /缺少史料依據/);
+    assert.equal(kv.size, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreDate();
+  }
+});
+
+test("does not use unrelated linked pages as a person's biography", async () => {
+  const restoreDate = setDate("2026-12-07T04:00:00Z");
+  const originalFetch = globalThis.fetch;
+  const { dailyEnv, kv } = dailyFixture();
+  globalThis.fetch = async () => Response.json({
+    births: [{ ...biographyEntry("小明", 1900), pages: biographyEntry("別人", 1900).pages }],
+  });
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal(response.status, 500);
+    assert.match((await response.json()).error, /沒有足夠的歷史人物簡介/);
+    assert.equal(kv.size, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreDate();
   }
 });

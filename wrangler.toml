@@ -4,3 +4,22 @@ compatibility_date = "2026-12-01"
 
 [ai]
 binding = "AI"
+[[kv_namespaces]]
+binding = "STORYBOOK_KV"
+id = "119d1768667b4514a87da16c47c8d886"
+
+[[durable_objects.bindings]]
+name = "DAILY_COMPANION"
+class_name = "DailyCompanion"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCompanion"]
+
+[[durable_objects.bindings]]
+name = "USER_ACCOUNTS"
+class_name = "UserAccount"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["UserAccount"]
