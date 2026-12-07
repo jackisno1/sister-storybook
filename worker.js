@@ -1,4 +1,5 @@
 import { handleAuth } from "./auth.js";
+import { handleCharacters } from "./characters.js";
 import { handleStories } from "./stories.js";
 export { UserAccount } from "./auth.js";
 
@@ -190,6 +191,10 @@ export class DailyCompanion {
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === "/api/characters" ||
+        new URL(request.url).pathname.startsWith("/api/characters/")) {
+      return handleCharacters(request, env);
+    }
     if (new URL(request.url).pathname === "/api/stories" ||
         new URL(request.url).pathname.startsWith("/api/stories/")) {
       return handleStories(request, env);
@@ -368,7 +373,7 @@ export default {
 1. 故事中請自然使用「${older.name}」與「${younger.name}」的名字，並讓他們的「${older.favoriteToy}」與「${younger.favoriteToy}」在冒險或安撫情緒時派上用場。
 2. 每頁文字控制在 120～200 個繁體中文字以內，多用短句、對話與生動的擬聲詞（如：咕嚕咕嚕、閃亮亮、蹦蹦跳），方便睡前朗讀。
 3. 故事中展現兩位孩子互相幫忙的互動，結尾溫馨平靜，適合準備入睡。
-4. 每一頁需提供一段英文的 imagePrompt，必須包含兩位角色與玩偶的視覺描述（${older.appearanceEn} holding a ${older.toyVisualEn}, and ${younger.appearanceEn} holding a ${younger.toyVisualEn}），並統一加上畫風前綴："Soft watercolor children's book illustration, warm pastel colors, cozy storybook style, no text, "。
+4. 每一頁需提供一段英文的 imagePrompt，必須包含兩位角色與玩偶的視覺描述（${older.appearanceEn} holding a ${older.toyVisualEn}, and ${younger.appearanceEn} holding a ${younger.toyVisualEn}）；描述中的中文請翻成英文並保留外觀特徵。並統一加上畫風前綴："Soft watercolor children's book illustration, warm pastel colors, cozy storybook style, no text, "。
 5. 最後附上一句給「${older.name}」與「${younger.name}」的「睡前親子互動小問題」。
 `;
       const geminiBody = {

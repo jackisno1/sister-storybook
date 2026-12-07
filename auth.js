@@ -64,11 +64,39 @@ export class UserAccount {
         id TEXT PRIMARY KEY, title TEXT NOT NULL, summary TEXT,
         content_json TEXT NOT NULL, created_at TEXT NOT NULL
       )`);
+      this.storage.sql.exec(`CREATE TABLE IF NOT EXISTS characters (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, age INTEGER NOT NULL,
+        role_type TEXT NOT NULL, traits_json TEXT NOT NULL, updated_at TEXT NOT NULL
+      )`);
     });
   }
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/characters" && request.method === "GET") {
+      return json({ characters: this.storage.sql.exec(
+        "SELECT id, name, age, role_type, traits_json, updated_at FROM characters ORDER BY id",
+      ).toArray() });
+    }
+    if (url.pathname === "/characters" && request.method === "POST") {
+      const character = await request.json();
+      const previous = this.storage.sql.exec(
+        "SELECT updated_at FROM characters WHERE id = ?", character.id,
+      ).toArray()[0];
+      const updatedAt = new Date(Math.max(Date.now(), previous ? Date.parse(previous.updated_at) + 1 : 0)).toISOString();
+      this.storage.sql.exec(
+        `INSERT INTO characters (id, name, age, role_type, traits_json, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, age = excluded.age,
+         role_type = excluded.role_type, traits_json = excluded.traits_json, updated_at = excluded.updated_at`,
+        character.id, character.name, character.age, character.role_type, character.traits_json, updatedAt,
+      );
+      return json({ ...character, updated_at: updatedAt });
+    }
+    if (url.pathname.startsWith("/characters/") && request.method === "DELETE") {
+      this.storage.sql.exec("DELETE FROM characters WHERE id = ?", url.pathname.slice("/characters/".length));
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/stories" && request.method === "GET") {
       return json({ stories: this.storage.sql.exec(
         "SELECT id, title, summary, created_at FROM stories ORDER BY created_at DESC, id DESC",

@@ -123,7 +123,7 @@
       }
       .char-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
         margin-bottom: 8px;
       }
@@ -133,6 +133,9 @@
         border-radius: 10px;
         border: 1px solid #ddd;
         font-size: 0.9rem;
+      }
+      .char-input-wide {
+        grid-column: 1 / -1;
       }
       .photo-actions {
         display: flex;
@@ -407,6 +410,7 @@
                 <input
                   id="s1Name"
                   class="char-input"
+                  maxlength="64"
                   placeholder="名字（預設：姊姊）"
                 />
                 <input
@@ -428,17 +432,14 @@
                 <input
                   id="s1Toy"
                   class="char-input"
+                  maxlength="64"
                   placeholder="最愛玩偶（例：小熊玩偶）"
                 />
                 <input
                   id="s1Hair"
-                  class="char-input"
+                  class="char-input char-input-wide"
+                  maxlength="64"
                   placeholder="髮型/服裝（例：雙馬尾、黃洋裝）"
-                />
-                <input
-                  id="s1ToyEn"
-                  class="char-input"
-                  placeholder="玩偶英文（例：brown teddy bear）"
                 />
               </div>
               <div data-photo-character="s1">
@@ -448,6 +449,8 @@
                 </div>
                 <div class="photo-status" role="status" aria-live="polite"></div>
               </div>
+              <div id="olderCharacterStatus" class="photo-status" role="status" aria-live="polite">角色設定儲存在本機。</div>
+              <button id="olderCharacterRetry" type="button" class="mini-btn" hidden>重試角色同步</button>
 
               <div style="font-weight: bold; margin-bottom: 4px">
                 角色二（預設：妹妹 3歲・女生）
@@ -456,6 +459,7 @@
                 <input
                   id="s2Name"
                   class="char-input"
+                  maxlength="64"
                   placeholder="名字（預設：妹妹）"
                 />
                 <input
@@ -477,17 +481,14 @@
                 <input
                   id="s2Toy"
                   class="char-input"
+                  maxlength="64"
                   placeholder="最愛玩偶（例：小兔子玩偶）"
                 />
                 <input
                   id="s2Hair"
-                  class="char-input"
+                  class="char-input char-input-wide"
+                  maxlength="64"
                   placeholder="髮型/服裝（例：短髮紅夾、粉吊帶褲）"
-                />
-                <input
-                  id="s2ToyEn"
-                  class="char-input"
-                  placeholder="玩偶英文（例：white plush bunny）"
                 />
               </div>
               <div data-photo-character="s2">
@@ -497,6 +498,8 @@
                 </div>
                 <div class="photo-status" role="status" aria-live="polite"></div>
               </div>
+              <div id="youngerCharacterStatus" class="photo-status" role="status" aria-live="polite">角色設定儲存在本機。</div>
+              <button id="youngerCharacterRetry" type="button" class="mini-btn" hidden>重試角色同步</button>
             </div>
           </details>
 
@@ -512,6 +515,7 @@
             </div>
           </div>
 
+          <div id="manualAdventure">
           <div class="section-title">1. 今晚要去哪裡冒險？</div>
           <div class="options" data-group="place">
             <button
@@ -664,6 +668,7 @@
           >
             🎲 隨機抽整組冒險（地點・夥伴・事件）
           </button>
+          </div>
           <button id="genBtn" type="button" class="generate-btn">
             ✨ 變出今晚的繪本！
           </button>
@@ -856,11 +861,14 @@
           const data = await response.json();
           if (response.status === 401 && data.loggedIn === false) {
             currentAccount = null;
+            unsavedCharacterRoles.clear();
+            stopCharacterSync();
             localStorage.removeItem(REMEMBERED_ACCOUNT_KEY);
             document.getElementById("cloudShelf").hidden = true;
             await showGoogleSignIn();
           } else if (response.ok && data.loggedIn && data.user) {
             showAccount(data.user);
+            await loadCloudCharacters(data.user.sub);
             await renderCloudBookshelf();
           } else {
             throw new Error(data.error || `HTTP ${response.status}`);
@@ -874,6 +882,7 @@
           }
           if (remembered && typeof remembered.sub === "string" && remembered.sub) {
             currentAccount = remembered;
+            startOfflineCharacterSync(remembered.sub);
             googleSignIn.hidden = true;
             logoutBtn.hidden = false;
             authStatus.textContent = `離線快取：${remembered.name || remembered.email}。共用裝置上的其他人也可讀取快取。`;
@@ -894,6 +903,8 @@
           if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
           if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
           currentAccount = null;
+          unsavedCharacterRoles.clear();
+          stopCharacterSync();
           localStorage.removeItem(REMEMBERED_ACCOUNT_KEY);
           document.getElementById("cloudShelf").hidden = true;
           logoutBtn.hidden = true;
@@ -905,8 +916,6 @@
           logoutBtn.disabled = false;
         }
       });
-      const authReady = refreshAuth();
-
       // ==================== 1. IndexedDB 繪本書櫃模組 ====================
       const DB_NAME = "SisterStorybookDB";
       const DB_VERSION = 2;
@@ -1209,6 +1218,8 @@
               if ([401, 409].includes(error.status)) {
                 if (currentAccount?.sub === owner) {
                   currentAccount = null;
+                  unsavedCharacterRoles.clear();
+                  stopCharacterSync();
                   localStorage.removeItem(REMEMBERED_ACCOUNT_KEY);
                   shelf.hidden = true;
                   authStatus.textContent = "登入狀態已變更，請重新整理頁面登入。";
@@ -1386,13 +1397,11 @@
           ["s1Gender", chars.older, "gender", "older"],
           ["s1Toy", chars.older, "favoriteToy", "older"],
           ["s1Hair", chars.older, "hairAndOutfit", "older"],
-          ["s1ToyEn", chars.older, "toyVisualEn", "older"],
           ["s2Name", chars.younger, "name", "younger"],
           ["s2Age", chars.younger, "age", "younger"],
           ["s2Gender", chars.younger, "gender", "younger"],
           ["s2Toy", chars.younger, "favoriteToy", "younger"],
           ["s2Hair", chars.younger, "hairAndOutfit", "younger"],
-          ["s2ToyEn", chars.younger, "toyVisualEn", "younger"],
         ];
 
         fields.forEach(([id, obj, key, roleKey]) => {
@@ -1409,8 +1418,19 @@
                   : defaultCharacters[roleKey].age;
             } else {
               obj[key] = rawVal || defaultCharacters[roleKey][key];
+              if (key === "favoriteToy") {
+                // Gemini translates the chosen toy when creating the English image prompt.
+                obj.toyVisualEn = obj.favoriteToy === defaultCharacters[roleKey].favoriteToy
+                  ? defaultCharacters[roleKey].toyVisualEn
+                  : obj.favoriteToy;
+              }
             }
-            localStorage.setItem(CHAR_STORAGE_KEY, JSON.stringify(chars));
+            try {
+              localStorage.setItem(CHAR_STORAGE_KEY, JSON.stringify(chars));
+              characterEdited(roleKey);
+            } catch (error) {
+              setCharacterStatus(roleKey, `本機儲存失敗：${error.message}`, Boolean(characterOwner));
+            }
           });
         });
         return chars;
@@ -1434,6 +1454,245 @@
       }
 
       const currentCharacters = bindCharacterInputs();
+      const characterRoles = ["older", "younger"];
+      const unsavedCharacterRoles = new Set();
+      let characterOwner = null;
+      let characterSyncVersion = 0;
+      let characterWriteQueue = Promise.resolve();
+      let characterSlots = {};
+
+      function setCharacterStatus(role, message, retry = false) {
+        document.getElementById(`${role}CharacterStatus`).textContent = message;
+        document.getElementById(`${role}CharacterRetry`).hidden = !retry;
+      }
+
+      function pendingCharacterKey(owner, role) {
+        return `${CHAR_STORAGE_KEY}:generated-pending:${encodeURIComponent(owner)}:${role}`;
+      }
+
+      function characterDraftKey(owner, role) {
+        return `${CHAR_STORAGE_KEY}:draft:${encodeURIComponent(owner)}:${role}`;
+      }
+
+      function characterPayload(role, character = currentCharacters[role]) {
+        return {
+          id: role, name: character.name, age: character.age, role_type: role,
+          traits_json: JSON.stringify({
+            gender: character.gender, hairAndOutfit: character.hairAndOutfit,
+            favoriteToy: character.favoriteToy, toyVisualEn: character.toyVisualEn,
+          }),
+        };
+      }
+
+      function readCloudCharacter(role, record) {
+        if (!record || record.id !== role || record.role_type !== role ||
+            typeof record.name !== "string" || !record.name.trim() ||
+            !Number.isInteger(record.age) || record.age < 1 || record.age > 99 ||
+            typeof record.traits_json !== "string") throw new Error("雲端角色資料格式無效");
+        const traits = JSON.parse(record.traits_json);
+        if (!traits || !["男生", "女生"].includes(traits.gender) ||
+            !["hairAndOutfit", "favoriteToy", "toyVisualEn"].every((key) => typeof traits[key] === "string")) {
+          throw new Error("雲端角色資料格式無效");
+        }
+        return {
+          name: record.name, age: record.age, gender: traits.gender,
+          hairAndOutfit: traits.hairAndOutfit, favoriteToy: traits.favoriteToy, toyVisualEn: traits.toyVisualEn,
+        };
+      }
+
+      function applyCloudCharacter(role, character) {
+        Object.assign(currentCharacters[role], character);
+        const prefix = role === "older" ? "s1" : "s2";
+        for (const [suffix, key] of [["Name", "name"], ["Age", "age"], ["Gender", "gender"],
+          ["Toy", "favoriteToy"], ["Hair", "hairAndOutfit"]]) {
+          document.getElementById(`${prefix}${suffix}`).value = currentCharacters[role][key];
+        }
+      }
+
+      function stopCharacterSync() {
+        characterSyncVersion++;
+        characterOwner = null;
+        for (const role of characterRoles) {
+          if (characterSlots[role]?.timer) clearTimeout(characterSlots[role].timer);
+          setCharacterStatus(role, "角色設定儲存在本機。");
+        }
+        characterSlots = {};
+      }
+
+      function beginCharacterSync(owner) {
+        if (characterOwner && characterOwner !== owner) unsavedCharacterRoles.clear();
+        stopCharacterSync();
+        characterOwner = owner;
+        for (const role of characterRoles) {
+          characterSlots[role] = { ready: false, inFlight: false, timer: null };
+        }
+      }
+
+      function startOfflineCharacterSync(owner) {
+        beginCharacterSync(owner);
+        for (const role of characterRoles) {
+          setCharacterStatus(role, "離線：角色設定保留在本機，連線後可重試同步。", true);
+        }
+      }
+
+      async function characterRequest(owner, options = {}) {
+        const response = await fetch("/api/characters", {
+          ...options, cache: "no-store",
+          headers: { ...options.headers, "X-Character-Owner": owner },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        return data;
+      }
+
+      function queueCharacterSave(role) {
+        const slot = characterSlots[role];
+        if (!slot || !slot.ready) return;
+        clearTimeout(slot.timer);
+        slot.timer = setTimeout(() => saveCloudCharacter(role), 800);
+      }
+
+      function characterEdited(role) {
+        unsavedCharacterRoles.add(role);
+        const owner = characterOwner;
+        if (!owner || currentAccount?.sub !== owner) {
+          setCharacterStatus(role, "角色設定儲存在本機。");
+          return;
+        }
+        localStorage.setItem(characterDraftKey(owner, role), JSON.stringify(characterPayload(role)));
+        const pending = localStorage.getItem(pendingCharacterKey(owner, role));
+        setCharacterStatus(role, "角色設定已存本機；生成故事後才會儲存至雲端。", Boolean(pending));
+      }
+
+      async function saveCloudCharacter(role) {
+        const owner = characterOwner;
+        const slot = characterSlots[role];
+        const version = characterSyncVersion;
+        if (!owner || !slot || slot.inFlight || currentAccount?.sub !== owner) return false;
+        let snapshot;
+        try {
+          snapshot = localStorage.getItem(pendingCharacterKey(owner, role));
+          if (!snapshot) return false;
+          slot.inFlight = true;
+          setCharacterStatus(role, "正在儲存雲端角色...");
+          const send = async () => {
+            if (version !== characterSyncVersion || currentAccount?.sub !== owner) return;
+            await characterRequest(owner, {
+              method: "POST", headers: { "Content-Type": "application/json" }, body: snapshot,
+            });
+          };
+          const request = characterWriteQueue.then(send);
+          characterWriteQueue = request.then(() => {}, () => {});
+          await request;
+          if (version !== characterSyncVersion || currentAccount?.sub !== owner) return false;
+          if (localStorage.getItem(pendingCharacterKey(owner, role)) === snapshot) {
+            localStorage.removeItem(pendingCharacterKey(owner, role));
+            setCharacterStatus(role, unsavedCharacterRoles.has(role)
+              ? "故事使用的角色已存雲端；後續修改將在下次生成後儲存。"
+              : "角色設定已儲存至雲端。");
+            return true;
+          } else {
+            setCharacterStatus(role, "角色設定已存本機，等待雲端同步。", true);
+            queueCharacterSave(role);
+            return false;
+          }
+        } catch (error) {
+          if (version === characterSyncVersion && currentAccount?.sub === owner) {
+            setCharacterStatus(role, `雲端儲存失敗：${error.message}。設定保留在本機。`, true);
+          }
+          return false;
+        } finally {
+          slot.inFlight = false;
+        }
+      }
+
+      async function saveGeneratedCharacters(owner, characters) {
+        const savedRoles = [];
+        for (const role of characterRoles) {
+          try {
+            const snapshot = JSON.stringify(characterPayload(role, characters[role]));
+            localStorage.setItem(pendingCharacterKey(owner, role), snapshot);
+            const draftKey = characterDraftKey(owner, role);
+            const draft = localStorage.getItem(draftKey);
+            if (JSON.stringify(characterPayload(role)) === snapshot && (!draft || draft === snapshot)) {
+              if (draft) localStorage.removeItem(draftKey);
+              unsavedCharacterRoles.delete(role);
+            } else {
+              unsavedCharacterRoles.add(role);
+            }
+            savedRoles.push(role);
+          } catch (error) {
+            setCharacterStatus(role, `無法保留待同步角色：${error.message}`, false);
+          }
+        }
+        if (characterOwner !== owner || currentAccount?.sub !== owner) return false;
+        const results = await Promise.all(savedRoles.map((role) => saveCloudCharacter(role)));
+        return savedRoles.length === characterRoles.length && results.every(Boolean);
+      }
+
+      async function loadCloudCharacters(owner) {
+        beginCharacterSync(owner);
+        const version = characterSyncVersion;
+        for (const role of characterRoles) setCharacterStatus(role, "正在載入雲端角色...");
+        try {
+          const data = await characterRequest(owner);
+          if (version !== characterSyncVersion || currentAccount?.sub !== owner) return;
+          if (!Array.isArray(data.characters)) throw new Error("雲端角色清單格式無效");
+          const records = new Map();
+          for (const record of data.characters) {
+            if (!characterRoles.includes(record.id) || records.has(record.id)) throw new Error("雲端角色清單格式無效");
+            records.set(record.id, record);
+          }
+          const characters = new Map();
+          for (const role of characterRoles) {
+            const draft = localStorage.getItem(characterDraftKey(owner, role));
+            const pending = localStorage.getItem(pendingCharacterKey(owner, role));
+            const record = draft ? JSON.parse(draft) : pending ? JSON.parse(pending) : records.get(role);
+            if (record && !unsavedCharacterRoles.has(role)) characters.set(role, readCloudCharacter(role, record));
+            if (draft) unsavedCharacterRoles.add(role);
+          }
+          const nextCharacters = { ...currentCharacters };
+          for (const [role, character] of characters) {
+            nextCharacters[role] = { ...currentCharacters[role], ...character };
+          }
+          localStorage.setItem(CHAR_STORAGE_KEY, JSON.stringify(nextCharacters));
+          for (const [role, character] of characters) applyCloudCharacter(role, character);
+          for (const role of characterRoles) {
+            characterSlots[role].ready = true;
+            if (localStorage.getItem(pendingCharacterKey(owner, role))) {
+              setCharacterStatus(role, "先前的角色設定尚未同步，可重試或在下次生成後儲存。", true);
+            } else if (unsavedCharacterRoles.has(role)) {
+              setCharacterStatus(role, "角色設定已存本機；生成故事後才會儲存至雲端。");
+            } else {
+              setCharacterStatus(role, records.has(role) ? "已載入雲端角色。" : "雲端尚無此角色；生成故事後會儲存。");
+            }
+          }
+        } catch (error) {
+          if (version === characterSyncVersion && currentAccount?.sub === owner) {
+            for (const role of characterRoles) {
+              setCharacterStatus(role, `無法載入雲端角色：${error.message}。設定保留在本機。`, true);
+            }
+          }
+        }
+      }
+
+      for (const role of characterRoles) {
+        document.getElementById(`${role}CharacterRetry`).addEventListener("click", async () => {
+          const owner = characterOwner;
+          if (!owner || currentAccount?.sub !== owner) return;
+          try {
+            if (!characterSlots[role]?.ready) {
+              await loadCloudCharacters(owner);
+            }
+            if (characterOwner === owner && localStorage.getItem(pendingCharacterKey(owner, role))) {
+              await saveCloudCharacter(role);
+            }
+          } catch (error) {
+            setCharacterStatus(role, `角色同步失敗：${error.message}`, true);
+          }
+        });
+      }
+      const authReady = refreshAuth();
 
       async function prepareCharacterPhoto(file) {
         if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) {
@@ -1507,6 +1766,8 @@
                   unchanged.push(`${field.label}已修改`);
                 } else if (data[field.key] === null) {
                   unchanged.push(`${field.label}無法判斷`);
+                } else if (field.key === "hairAndOutfit" && data.hairAndOutfit.length > field.input.maxLength) {
+                  unchanged.push(`${field.label}超過 ${field.input.maxLength} 字，請手動輸入`);
                 } else {
                   field.input.value = String(data[field.key]);
                   field.input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1539,6 +1800,8 @@
       const useDaily = document.getElementById("useDaily");
       const dailyStatus = document.getElementById("dailyStatus");
       const dailyDetails = document.getElementById("dailyDetails");
+      const manualAdventure = document.getElementById("manualAdventure");
+      manualAdventure.hidden = useDaily.checked;
 
       async function loadDaily() {
         dailyStatus.textContent = "正在載入今日歷史冒險...";
@@ -1555,12 +1818,13 @@
         document.getElementById("dailyAdventure").textContent = daily.adventure;
         document.getElementById("dailyScene").textContent = daily.scene;
         document.getElementById("dailySource").href = daily.sourceUrl;
-        dailyStatus.textContent = `${daily.date}（台北時間），將取代下方的地點、夥伴與事件。`;
+        dailyStatus.textContent = `${daily.date}（台北時間），使用今日人物、冒險與場景。`;
         dailyDetails.hidden = false;
         return daily;
       }
 
       useDaily.addEventListener("change", async () => {
+        manualAdventure.hidden = useDaily.checked;
         if (!useDaily.checked) {
           dailyDetails.hidden = true;
           dailyStatus.textContent = "勾選後載入今日的歷史人物、冒險與場景。";
@@ -1572,6 +1836,7 @@
           await loadDaily();
         } catch (error) {
           useDaily.checked = false;
+          manualAdventure.hidden = false;
           dailyStatus.textContent = `載入失敗：${error.message}。請重新勾選再試。`;
         } finally {
           useDaily.disabled = false;
@@ -1629,6 +1894,10 @@
           state.pageIndex = 0;
 
           if (owner) {
+            const charactersSaved = await saveGeneratedCharacters(owner, payloadChars);
+            if (!charactersSaved) {
+              alert("故事已產生，但角色設定未完全同步至雲端。請回首頁查看角色設定狀態並重試。");
+            }
             try {
               await saveCloudStory(owner, data, payloadChars, { ...selection, dailyDate: daily?.date || "" });
             } catch (error) {

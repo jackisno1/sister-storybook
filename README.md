@@ -22,6 +22,14 @@ Google 憑證由 Worker 使用 Google 公鑰驗證簽章、簽發者、對象及
 
 本機的 `yarn dev` 只提供靜態頁面，無登入 API。要一起啟動 Pages 與 Worker，可執行 `cd pages && wrangler pages dev -c wrangler.toml -c ../wrangler.toml`，並為本機 Worker 設定上述環境變數；Google OAuth 用戶端也需允許對應的 localhost 來源。
 
+## 雲端角色設定
+
+登入後自動載入該帳號的角色一、角色二，並用於故事生成。雲端沒有角色時保留目前的本機設定，不會自動上傳；修改只存於本機，故事成功生成後才會上傳該次使用的兩位角色。狀態訊息顯示成功或失敗，失敗時可按「重試角色同步」。未完成的同步會保留在此瀏覽器，重新登入同一帳號後可重試。兩個裝置同時修改同一角色時，以最後成功儲存的內容為準。
+
+角色設定與尚未生成故事的修改會保留在瀏覽器本機，登入另一帳號但該帳號沒有雲端角色時，也會顯示目前的本機設定；在共用裝置上請留意。登出不會刪除本機設定或其他帳號尚未同步的修改。清除網站資料會刪除本機設定、草稿與待同步修改。照片本身不會存入角色設定。
+
+同網域 `GET/POST /api/characters` 和 `DELETE /api/characters/:id` 需要登入 Session，角色 ID 為 `older` 或 `younger`；資料由使用者的 SQLite Durable Object 保存，經 Pages 的 `STORYBOOK_API` binding 轉送。POST 包含 `id`、`name`、`age`、與 ID 相同的 `role_type`、以及含 `gender`、`hairAndOutfit`、`favoriteToy`、`toyVisualEn` 的 JSON 字串 `traits_json`；`updated_at` 由伺服器產生。
+
 ## 雲端文字書櫃
 
 登入後產生的新故事會先將文字與插圖分別存入本機 IndexedDB 的 `stories_cache` 和 `story_images`，再僅將文字、角色設定及故事選項上傳至該帳號的 SQLite Durable Object。書櫃列表只讀取標題、摘要及日期；開啟沒有本機文字快取的故事時才取得完整內容。另一台裝置沒有原始插圖時會顯示預設封面及純文字頁面，仍可閱讀和朗讀，不使用 R2。生成服務的外部備援圖片網址無法存入本機；畫面會提示，重新整理後該頁只顯示文字。
