@@ -4,11 +4,11 @@
 
 在首頁勾選「使用今日歷史人物陪伴冒險」後，故事會使用台北時間當天的歷史人物、想像中的冒險與場景；取消勾選即可使用原本的選項。生成時會重新取得當日設定，完成後依登入狀態存入本機或雲端文字書櫃。
 
-`GET /api/daily-companion` 回傳 `date`、`monthDay`、`companion`、`adventure`、`scene`、`historicalFact` 和 `sourceUrl`。歷史人物從[維基百科「歷史上的今天」](https://zh.wikipedia.org/wiki/Wikipedia:歷史上的今天)的當日出生資料挑選；AI 依人物簡介改寫適合幼兒理解的貢獻及有事蹟支持的特質，並檢查引用的佐證是否出自該簡介。AI 改寫仍可能出錯，請大人參閱連結的人物條目；冒險和場景是虛構的。歷史資料來源為維基百科，依 [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/) 授權。
+`GET /api/daily-companion` 回傳 `date`、`monthDay`、`companion`、`adventure`、`scene`、`historicalFact` 和 `sourceUrl`。歷史人物從[維基百科「歷史上的今天」](https://zh.wikipedia.org/wiki/Wikipedia:歷史上的今天)的當日出生資料挑選；人物條目開頭有明確的生卒日期時，出生日期採用該條目，若與列表不一致會同時顯示並提醒查證；否則註明日期來自列表。AI 依人物簡介改寫適合幼兒理解的貢獻及有事蹟支持的特質，並檢查引用的佐證是否出自該簡介。AI 改寫仍可能出錯，請大人參閱來源；冒險和場景是虛構的。歷史資料來源為維基百科，依 [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/) 授權。
 
 每日設定寫入 KV 的 `daily:YYYY-MM-DD`，最近 14 位人物寫入 `recent:companions`。由於 KV 不提供跨地區即時一致性或原子鎖，所有 API 請求必須經過單一 Durable Object；其持久儲存是權威狀態，KV 是持久化副本。寫入 KV 失敗時 API 會報錯，後續請求會重試未完成的同步。請勿直接修改 KV，否則不會同步至 Durable Object。此功能不提供手動修改或重新抽換 API。
 
-新版人物介紹僅用於新產生的日期，既有的當日鎖定設定不會自動改寫。
+既有當日設定若使用舊版出生日期格式，首次讀取時會查核並更新日期，保留原本的介紹、人物、冒險、場景與近期人物紀錄；查核失敗時 API 會報錯並可稍後重試。其他日期的舊設定不會自動更新。
 
 ## Google 登入
 

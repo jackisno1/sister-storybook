@@ -310,11 +310,21 @@ function mockDailyFetch() {
     const choices = JSON.parse(prompt.slice(prompt.lastIndexOf("\n") + 1));
     return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
       suitable: true, companion: choices[0].name, adventure: "一起看星星", scene: "星空花園",
-      contribution: "她寫下計算的方法，幫助人們了解電腦。", trait: "她善於思考。",
-      contributionEvidence: "寫下計算的方法", traitEvidence: "喜歡思考問題",
+      ...dailyIntroduction(),
     }) }] } }] });
   };
   return { calls, restore: () => { globalThis.fetch = originalFetch; } };
+}
+
+function dailyIntroduction() {
+  return {
+    contribution: "她寫下計算的方法，把一步一步的計算方式記錄下來，讓大家可以認識這些方法，也能看見她的工作。",
+    detail: "她的工作影響了許多人。她把自己的想法寫下來，這些想法也讓更多人看見，認識她的工作。",
+    trait: "她喜歡思考問題，也善於動腦筋。遇到需要計算的事情，她會用思考來尋找方法，也把方法寫下來。",
+    contributionEvidence: "寫下計算的方法",
+    detailEvidence: "她的工作影響了許多人",
+    traitEvidence: "喜歡思考問題",
+  };
 }
 
 function biographyEntry(name, year) {
@@ -343,7 +353,8 @@ test("serializes concurrent daily requests, persists KV and uses Taipei date", a
     assert.equal(results[0].monthDay, "12-07");
     assert.equal(results[0].historicalFact.includes(results[0].companion), true);
     assert.match(results[0].historicalFact, /寫下計算的方法/);
-    assert.match(results[0].historicalFact, /善於思考/);
+    assert.match(results[0].historicalFact, /喜歡思考問題/);
+    assert.match(results[0].historicalFact, /列表記載/);
     assert.equal(results[0].sourceUrl, `https://zh.wikipedia.org/wiki/${results[0].companion}`);
     assert.deepEqual(JSON.parse(kv.get("daily:2026-12-07")), results[0]);
     assert.deepEqual(JSON.parse(kv.get("recent:companions")), [results[0].companion]);
@@ -357,13 +368,14 @@ test("serializes concurrent daily requests, persists KV and uses Taipei date", a
   }
 });
 
-test("loads existing KV settings without generating or changing history", async () => {
+test("loads existing KV settings without a recognized legacy birth sentence", async () => {
   const restoreDate = setDate("2026-12-07T04:00:00Z");
-  const saved = { date: "2026-12-07", monthDay: "12-07", companion: "人物", adventure: "冒險",
+  const saved = { date: "2026-12-07", monthDay: "12-07", companion: "愛達", adventure: "冒險",
     scene: "場景", historicalFact: "史實", sourceUrl: "https://zh.wikipedia.org/" };
   const { dailyEnv, writes } = dailyFixture({ "daily:2026-12-07": saved });
   try {
     const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), saved);
     assert.deepEqual(writes, []);
   } finally {
@@ -423,7 +435,7 @@ test("rejects malformed or repeated generated historical figures", async () => {
     ? Response.json({ births: [biographyEntry("小明", 1900)] })
     : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
       suitable: true, companion: "虛構人物", adventure: "冒險", scene: "場景",
-      contribution: "貢獻", trait: "特質", contributionEvidence: "寫下計算的方法", traitEvidence: "喜歡思考問題",
+      ...dailyIntroduction(),
     }) }] } }] });
   try {
     const response = await worker.fetch(dailyRequest(), dailyEnv);
@@ -444,13 +456,121 @@ test("does not save a contribution or trait without evidence from the selected b
     ? Response.json({ births: [biographyEntry("小明", 1900)] })
     : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
       suitable: true, companion: "小明", adventure: "冒險", scene: "場景",
-      contribution: "發明火箭", trait: "勇敢", contributionEvidence: "發明火箭", traitEvidence: "喜歡思考問題",
+      ...dailyIntroduction(), contributionEvidence: "發明火箭",
     }) }] } }] });
   try {
     const response = await worker.fetch(dailyRequest(), dailyEnv);
     assert.equal(response.status, 500);
     assert.match((await response.json()).error, /缺少史料依據/);
     assert.equal(kv.size, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreDate();
+  }
+});
+
+test("reports a birth date disagreement and uses the article date on a saved daily figure", async () => {
+  const restoreDate = setDate("2026-12-09T04:00:00Z");
+  const originalFetch = globalThis.fetch;
+  const saved = { date: "2026-12-09", monthDay: "12-09", companion: "孟小冬", adventure: "冒險",
+    scene: "場景", historicalFact: "1907年12月9日，孟小冬出生。原有介紹。", sourceUrl: "https://zh.wikipedia.org/wiki/孟小冬" };
+  const { dailyEnv, kv, storage } = dailyFixture();
+  storage.set("daily:2026-12-09", { daily: saved, dailyPending: false, recentPending: false });
+  const entry = biographyEntry("孟小冬", 1907);
+  entry.pages[0].extract = `孟小冬（1908年12月9日—1977年5月26日）${entry.pages[0].extract}`;
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    calls++;
+    assert.ok(String(url).includes("wikimedia.org"));
+    return Response.json({ births: [entry] });
+  };
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    const daily = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(daily.historicalFact, /人物條目記載，孟小冬於1908年12月9日出生/);
+    assert.match(daily.historicalFact, /列表則記為1907年12月9日，兩處資料不一致/);
+    assert.match(daily.historicalFact, /原有介紹。$/);
+    assert.equal(daily.adventure, "冒險");
+    assert.deepEqual(JSON.parse(kv.get("daily:2026-12-09")), daily);
+    assert.deepEqual(await (await worker.fetch(dailyRequest(), dailyEnv)).json(), daily);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreDate();
+  }
+});
+
+test("uses the article date for a newly generated figure when the list disagrees", async () => {
+  const restoreDate = setDate("2026-12-09T04:00:00Z");
+  const originalFetch = globalThis.fetch;
+  const entry = biographyEntry("孟小冬", 1907);
+  entry.pages[0].extract = `孟小冬（1908年12月9日—1977年5月26日）${entry.pages[0].extract}`;
+  const { dailyEnv } = dailyFixture();
+  globalThis.fetch = async (url) => String(url).includes("wikimedia.org")
+    ? Response.json({ births: [entry] })
+    : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+      suitable: true, companion: "孟小冬", adventure: "冒險", scene: "場景", ...dailyIntroduction(),
+    }) }] } }] });
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal(response.status, 200);
+    assert.match((await response.json()).historicalFact, /1908年12月9日出生。.*1907年12月9日/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreDate();
+  }
+});
+
+test("keeps a saved KV record unchanged if its birth date cannot be checked", async () => {
+  const restoreDate = setDate("2026-12-09T04:00:00Z");
+  const originalFetch = globalThis.fetch;
+  const saved = { date: "2026-12-09", monthDay: "12-09", companion: "孟小冬", adventure: "冒險",
+    scene: "場景", historicalFact: "1907年12月9日，孟小冬出生。原有介紹。", sourceUrl: "https://zh.wikipedia.org/wiki/孟小冬" };
+  const { dailyEnv, kv, writes } = dailyFixture({ "daily:2026-12-09": saved });
+  globalThis.fetch = async () => new Response("unavailable", { status: 503 });
+  try {
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    assert.equal(response.status, 500);
+    assert.match((await response.json()).error, /無法取得歷史資料/);
+    assert.deepEqual(JSON.parse(kv.get("daily:2026-12-09")), saved);
+    assert.deepEqual(writes, []);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreDate();
+  }
+});
+
+test("retries a failed KV sync of a corrected birth date without regenerating", async () => {
+  const restoreDate = setDate("2026-12-09T04:00:00Z");
+  const originalFetch = globalThis.fetch;
+  const saved = { date: "2026-12-09", monthDay: "12-09", companion: "孟小冬", adventure: "冒險",
+    scene: "場景", historicalFact: "1907年12月9日，孟小冬出生。原有介紹。", sourceUrl: "https://zh.wikipedia.org/wiki/孟小冬" };
+  const entry = biographyEntry("孟小冬", 1907);
+  entry.pages[0].extract = `孟小冬（1908年12月9日—1977年5月26日）${entry.pages[0].extract}`;
+  const { dailyEnv, kv } = dailyFixture({ "daily:2026-12-09": saved });
+  let fetches = 0;
+  globalThis.fetch = async () => {
+    fetches++;
+    return Response.json({ births: [entry] });
+  };
+  const put = dailyEnv.STORYBOOK_KV.put;
+  let fail = true;
+  dailyEnv.STORYBOOK_KV.put = async (key, value) => {
+    if (fail) {
+      fail = false;
+      throw new Error("KV unavailable");
+    }
+    return put(key, value);
+  };
+  try {
+    assert.equal((await worker.fetch(dailyRequest(), dailyEnv)).status, 500);
+    const response = await worker.fetch(dailyRequest(), dailyEnv);
+    const updated = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(updated.historicalFact, /1908年12月9日/);
+    assert.deepEqual(JSON.parse(kv.get("daily:2026-12-09")), updated);
+    assert.equal(fetches, 1);
   } finally {
     globalThis.fetch = originalFetch;
     restoreDate();

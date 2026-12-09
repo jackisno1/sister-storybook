@@ -51,7 +51,7 @@ function validDaily(value, date) {
       .every((key) => typeof value[key] === "string" && value[key].trim());
 }
 
-async function createDaily(env, date, monthDay, recent) {
+async function fetchBirths(monthDay) {
   const [month, day] = monthDay.split("-");
   const response = await fetch(`https://api.wikimedia.org/feed/v1/wikipedia/zh/onthisday/births/${month}/${day}`, {
     headers: { "User-Agent": "SisterStorybook/1.0 (daily historical companion; https://github.com/jackisno1/sister-storybook)" },
@@ -59,18 +59,38 @@ async function createDaily(env, date, monthDay, recent) {
   if (!response.ok) throw new Error(`無法取得歷史資料（HTTP ${response.status}）`);
   const data = await response.json();
   if (!Array.isArray(data.births)) throw new Error("歷史資料格式無效");
-  const candidates = data.births
-    .filter((entry) => Number.isInteger(entry.year) && entry.year > 0 && entry.year <= 1950 && typeof entry.text === "string")
-    .map((entry) => {
-      const name = entry.text.split(/[，,]/)[0].trim();
-      const page = Array.isArray(entry.pages)
-        ? entry.pages.find((item) => item.title === name && typeof item.extract === "string" &&
-            item.extract.trim().length >= 50 && typeof item.content_urls?.desktop?.page === "string" &&
-            item.content_urls.desktop.page.startsWith("https://zh.wikipedia.org/wiki/"))
-        : null;
-      return page && { name, year: entry.year, biography: page.extract.trim().slice(0, 1000),
-        sourceUrl: page.content_urls.desktop.page };
-    })
+  return data.births;
+}
+
+function birthCandidate(entry) {
+  if (!Number.isInteger(entry.year) || entry.year <= 0 || typeof entry.text !== "string") return null;
+  const name = entry.text.split(/[，,]/)[0].trim();
+  const page = Array.isArray(entry.pages)
+    ? entry.pages.find((item) => item.title === name && typeof item.extract === "string" &&
+        item.extract.trim().length >= 50 && typeof item.content_urls?.desktop?.page === "string" &&
+        item.content_urls.desktop.page.startsWith("https://zh.wikipedia.org/wiki/"))
+    : null;
+  return page && { name, year: entry.year, biography: page.extract.trim().slice(0, 1000),
+    sourceUrl: page.content_urls.desktop.page };
+}
+
+function birthFact(choice, monthDay) {
+  const [month, day] = monthDay.split("-").map(Number);
+  const birth = choice.biography.slice(0, 200).match(/[（(][^\d）)]{0,80}(\d{3,4})年\s*(\d{1,2})月\s*(\d{1,2})日\s*[—–－-]/);
+  const listed = `${choice.year}年${month}月${day}日`;
+  if (!birth) return `維基百科「歷史上的今天」列表記載，${choice.name}於${listed}出生。`;
+  const [, year, birthMonth, birthDay] = birth.map(Number);
+  let fact = `維基百科人物條目記載，${choice.name}於${year}年${birthMonth}月${birthDay}日出生。`;
+  if (year !== choice.year || birthMonth !== month || birthDay !== day) {
+    fact += `「歷史上的今天」列表則記為${listed}，兩處資料不一致，建議查閱其他資料確認。`;
+  }
+  return fact;
+}
+
+async function createDaily(env, date, monthDay, recent) {
+  const candidates = (await fetchBirths(monthDay))
+    .map(birthCandidate)
+    .filter((entry) => entry && entry.year <= 1950)
     .filter((entry) => entry && entry.name && !recent.includes(entry.name));
   if (!candidates.length) throw new Error("今天沒有足夠的歷史人物簡介，請稍後再試");
   // Shuffle before limiting the prompt so every eligible figure has a chance.
@@ -114,7 +134,7 @@ async function createDaily(env, date, monthDay, recent) {
     throw new Error("產生的歷史人物設定無效或缺少史料依據，請重試");
   }
   const daily = { companion: result.companion, adventure: result.adventure, scene: result.scene,
-    historicalFact: `${choice.year}年${Number(month)}月${Number(day)}日，${choice.name}出生。${result.contribution.trim()} ${result.trait.trim()}`,
+    historicalFact: `${birthFact(choice, monthDay)}${result.contribution.trim()} ${result.trait.trim()}`,
     date, monthDay, sourceUrl: choice.sourceUrl };
   if (!validDaily(daily, date)) {
     throw new Error("產生的歷史人物設定無效，請重試");
@@ -162,8 +182,22 @@ export class DailyCompanion {
         }
         const daily = await createDaily(this.env, date, monthDay, recent);
         recent = [...recent, daily.companion].slice(-14);
-        record = { daily, recent, dailyPending: true, recentPending: true };
+        record = { daily, recent, birthDateChecked: true, dailyPending: true, recentPending: true };
         await this.state.storage.put({ [key]: record, "recent:companions": recent, pending: key });
+      }
+    }
+    if (!record.birthDateChecked) {
+      const prefix = record.daily.historicalFact.match(/^\d{1,4}年\d{1,2}月\d{1,2}日，/);
+      const suffix = `${record.daily.companion}出生。`;
+      if (prefix && record.daily.historicalFact.slice(prefix[0].length).startsWith(suffix)) {
+        const candidates = (await fetchBirths(monthDay)).map(birthCandidate);
+        const choice = candidates.find((item) => item && item.name === record.daily.companion &&
+          item.sourceUrl === record.daily.sourceUrl);
+        if (!choice) throw new Error("無法確認已保存人物的出生資料，請稍後再試");
+        const rest = record.daily.historicalFact.slice(prefix[0].length + suffix.length);
+        record = { ...record, daily: { ...record.daily, historicalFact: `${birthFact(choice, monthDay)}${rest}` },
+          birthDateChecked: true, dailyPending: true };
+        await this.state.storage.put({ [key]: record, pending: key });
       }
     }
     if (record.dailyPending || record.recentPending) {
